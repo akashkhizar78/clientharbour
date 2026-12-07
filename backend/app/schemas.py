@@ -15,11 +15,12 @@ Status = Literal["new", "proposal", "deposit", "follow_up", "meeting_follow_up",
 MeetingStatus = Literal["scheduled", "show", "no_show", "rescheduled_us", "rescheduled_them", "cancelled", "dq"]
 SaleType = Literal["one_call", "follow_up"]
 PaymentKind = Literal["deposit", "payment", "refund"]
-TouchKind = Literal["note", "call", "email", "dm"]
+TouchKind = Literal["note", "call", "email", "dm", "linkedin"]
 
 Money = Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
 Pct = Annotated[Decimal, Field(ge=0, le=100, max_digits=5, decimal_places=2)]
 ShortStr = Annotated[str, Field(max_length=160)]
+LinkedInUrl = Annotated[str, Field(max_length=255, pattern=r"^https://([a-z]{2,3}\.)?linkedin\.com/\S*$")]
 
 
 class UTCModel(BaseModel):
@@ -85,6 +86,7 @@ class LeadBase(UTCModel):
     company: ShortStr | None = None
     email: EmailStr | None = None
     phone: Annotated[str, Field(max_length=50)] | None = None
+    linkedin_url: LinkedInUrl | None = None
     source: Annotated[str, Field(max_length=80)] | None = None
     setter_id: int | None = None
     closer_id: int | None = None
@@ -97,9 +99,9 @@ class LeadBase(UTCModel):
     closer_commission_pct: Pct | None = None
     custom_fields: dict[str, Any] | None = None
 
-    @field_validator("email", mode="before")
+    @field_validator("email", "linkedin_url", mode="before")
     @classmethod
-    def _blank_email(cls, v: Any) -> Any:
+    def _blank_to_none(cls, v: Any) -> Any:
         return None if v == "" else v
 
     @field_validator("custom_fields")
@@ -151,6 +153,7 @@ class LeadOut(BaseModel):
     company: str | None
     email: str | None
     phone: str | None
+    linkedin_url: str | None
     source: str | None
     setter_id: int | None
     closer_id: int | None
@@ -270,6 +273,12 @@ class CustomFieldDef(BaseModel):
     options: list[Annotated[str, Field(max_length=60)]] = Field(default_factory=list, max_length=50)
 
 
+class EmailTemplate(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    subject: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=5000)
+
+
 Rate = Annotated[float, Field(ge=0, le=1)]
 NameList = Annotated[list[Annotated[str, Field(min_length=1, max_length=80)]], Field(min_length=1, max_length=50)]
 
@@ -299,8 +308,31 @@ class SettingsUpdate(BaseModel):
     default_upfront_cash_ratio: Rate | None = None
     default_balance_collection_rate: Rate | None = None
     ai_provider: Literal["off", "ollama", "anthropic"] | None = None
+    email_templates: Annotated[list[EmailTemplate], Field(max_length=30)] | None = None
     custom_fields: Annotated[list[CustomFieldDef], Field(max_length=30)] | None = None
 
 
 class NotesIn(BaseModel):
     notes: str = Field(min_length=10, max_length=6000)
+
+
+# ------------------------------------------------------------------ connectors
+
+
+NoNewline = Annotated[str, Field(pattern=r"^[^\r\n]*$")]
+
+
+class SmtpIn(BaseModel):
+    host: Annotated[str, Field(min_length=3, max_length=255, pattern=r"^[A-Za-z0-9.-]+$")]
+    port: int = Field(ge=1, le=65535)
+    security: Literal["starttls", "ssl"]
+    username: Annotated[str, Field(min_length=1, max_length=255)]
+    password: Annotated[str, Field(min_length=1, max_length=512)]
+    from_email: EmailStr
+    from_name: Annotated[NoNewline, Field(max_length=120)] | None = None
+
+
+class EmailSend(BaseModel):
+    subject: Annotated[NoNewline, Field(min_length=1, max_length=200)]
+    body: str = Field(min_length=1, max_length=20000)
+    cc: EmailStr | None = None

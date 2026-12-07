@@ -1,12 +1,14 @@
 # Setup guide
 
+> **Not technical?** Use the step-by-step [Install guide](INSTALL-GUIDE.md) instead. This page is the short version for people comfortable with a terminal.
+
 This guide gets ClientHarbour running in three ways:
 
 1. [On your own computer with Docker](#1-run-locally-with-docker) (about 5 minutes)
 2. [On a server with your own domain and HTTPS](#2-deploy-to-a-server-with-https) (about 20 minutes)
 3. [For development, without Docker](#3-development-setup)
 
-At the end: [creating users](#creating-users), [turning on AI](#turning-on-ai), [backups](#backups), [upgrades](#upgrading) and [troubleshooting](#troubleshooting).
+At the end: [creating users](#creating-users), [turning on AI](#turning-on-ai), [email connectors](#email-connectors), [backups](#backups), [upgrades](#upgrading) and [troubleshooting](#troubleshooting).
 
 ---
 
@@ -14,16 +16,21 @@ At the end: [creating users](#creating-users), [turning on AI](#turning-on-ai), 
 
 **You need:** Docker Desktop (Windows/Mac) or Docker Engine with the Compose plugin (Linux). Check with `docker compose version`.
 
+**Fastest:** `bash scripts/setup.sh` (Windows: `powershell -ExecutionPolicy Bypass -File scripts\setup.ps1`) does every step below for you and never overwrites an existing `.env`.
+
+**By hand:**
+
 ```bash
 git clone https://github.com/akashkhizar78/clientharbour.git
 cd clientharbour
 cp .env.example .env
 ```
 
-Open `.env` and set a database password. Generate one with:
+Open `.env` and set a database password and a `SECRET_KEY` (encrypts saved email connections; keep it the same forever). Generate them with:
 
 ```bash
-openssl rand -hex 24
+openssl rand -hex 24   # POSTGRES_PASSWORD
+openssl rand -hex 32   # SECRET_KEY
 ```
 
 Keep these values for local use:
@@ -212,6 +219,21 @@ What gets sent:
 - **Call notes to fields**: the notes the rep pastes. Nothing is saved until the rep clicks Apply.
 - **Weekly insight**: aggregated numbers only (counts, rates, totals). No names, emails or phone numbers.
 
+## Email connectors
+
+Each user connects their own mailbox in **Connectors**. Nothing is needed on the server except a real `SECRET_KEY` (32+ characters, not the placeholder). Tokens and SMTP passwords are encrypted with a key derived from it.
+
+**SMTP (works everywhere):** users enter their provider's SMTP server and an app password. Presets exist for Gmail (`smtp.gmail.com:587`), Outlook / Microsoft 365 (`smtp.office365.com:587`) and Zoho.
+
+**"Connect Gmail" button (OAuth):**
+
+1. In Google Cloud Console create a project, enable the **Gmail API**, and configure **Google Auth Platform**. For a Google Workspace domain choose audience **Internal**. External apps left in Testing lose access after 7 days, so personal Gmail users are better off with SMTP.
+2. Under **Data Access** add the `https://www.googleapis.com/auth/gmail.send` scope.
+3. Create a **Web application** OAuth client with this authorised redirect URI: `<FRONTEND_ORIGIN>/api/connectors/gmail/callback` (also shown on the Connectors page).
+4. Put the client ID and secret in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then `docker compose up -d`.
+
+ClientHarbour requests `openid email gmail.send` only, stores just the refresh token (encrypted), and revokes it at Google when the user disconnects. Sends are limited to 100 per user per hour. Step-by-step screenshots-in-words: [Install guide, Part 8](INSTALL-GUIDE.md#part-8-connect-email-gmail-outlook-or-any-mailbox).
+
 ## Backups
 
 The database is the only thing to back up.
@@ -251,5 +273,8 @@ Migrations run automatically when the API starts. Take a backup first.
 | "Too many attempts" | Five failed logins in 5 minutes for that email or IP. Wait 5 minutes. |
 | No HTTPS certificate | Check that DNS points to the server and ports 80 and 443 are open. Run `docker compose logs web`. |
 | AI says it is turned off | Check `AI_PROVIDER` in `.env`, and for Claude that `ANTHROPIC_API_KEY` is set. Restart with `docker compose up -d`. |
-| Import says "No name column found" | The file needs a column called `Name` or `Lead Name`. Download the template from the Import page. |
+| Import rows say the name is missing | On the Match columns step, map a column to Lead name, First name or Email. |
+| Connectors says email is switched off | Set a random `SECRET_KEY` (32+ characters) in `.env`, then `docker compose up -d`. |
+| Google says `redirect_uri_mismatch` | The OAuth client's redirect URI must equal `<FRONTEND_ORIGIN>/api/connectors/gmail/callback` exactly. |
+| Port 80 is already in use | Set `HTTP_PORT=8080` and `FRONTEND_ORIGIN=http://localhost:8080` in `.env`. |
 | See logs | `docker compose logs -f api` |

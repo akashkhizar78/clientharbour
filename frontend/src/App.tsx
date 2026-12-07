@@ -12,6 +12,7 @@ import ActivityPage from "./pages/Activity";
 import Board from "./pages/Board";
 import DashboardPage from "./pages/Dashboard";
 import ForecastPage from "./pages/Forecast";
+import ConnectorsPage from "./pages/Connectors";
 import ImportPage from "./pages/Import";
 import LeadLog from "./pages/LeadLog";
 import Login from "./pages/Login";
@@ -70,6 +71,7 @@ export default function App() {
           <Route path="forecast" element={<ForecastPage />} />
           <Route path="activity" element={<ActivityPage />} />
           <Route path="import" element={<ImportPage />} />
+          <Route path="connectors" element={<ConnectorsPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="account" element={<Account />} />
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -12,7 +12,7 @@ export type MeetingStatus =
   | "dq";
 export type SaleType = "one_call" | "follow_up";
 export type PaymentKind = "deposit" | "payment" | "refund";
-export type TouchKind = "note" | "call" | "email" | "dm";
+export type TouchKind = "note" | "call" | "email" | "dm" | "linkedin";
 
 export const STATUSES: Status[] = ["new", "proposal", "deposit", "follow_up", "meeting_follow_up", "won", "lost"];
 
@@ -53,6 +53,7 @@ export interface Lead {
   company: string | null;
   email: string | null;
   phone: string | null;
+  linkedin_url: string | null;
   source: string | null;
   setter_id: number | null;
   closer_id: number | null;
@@ -140,6 +141,7 @@ export interface AppSettings {
   default_upfront_cash_ratio: number;
   default_balance_collection_rate: number;
   ai_provider: "off" | "ollama" | "anthropic" | null;
+  email_templates: EmailTemplate[];
   custom_fields: CustomFieldDef[];
 }
 
@@ -277,6 +279,13 @@ export interface WeeklyInsight {
   error?: string;
 }
 
+export interface ImportColumn {
+  header: string;
+  field: string; // a field key, "custom:<key>" or "skip"
+  method: "name" | "values" | null;
+  samples: string[];
+}
+
 export interface ImportResult {
   total_rows: number;
   ready: number;
@@ -284,7 +293,30 @@ export interface ImportResult {
   duplicates: { row: number; name: string; email: string | null; phone: string | null }[];
   errors: { row: number; message: string }[];
   unmatched_columns: string[];
+  columns: ImportColumn[];
   dry_run: boolean;
+  source: "file" | "paste" | "google_sheets";
+}
+
+export interface EmailTemplate {
+  name: string;
+  subject: string;
+  body: string;
+}
+
+export interface ConnectorStatus {
+  encryption_ready: boolean;
+  gmail_available: boolean;
+  redirect_uri: string;
+  account: {
+    provider: "gmail" | "smtp";
+    email: string;
+    display_name: string | null;
+    smtp_host: string | null;
+    connected_at: string;
+    last_used_at: string | null;
+    last_error: string | null;
+  } | null;
 }
 
 export interface AuditRow {

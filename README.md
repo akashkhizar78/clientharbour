@@ -1,8 +1,9 @@
 <div align="center">
 
-<img src="frontend/public/favicon.svg" width="64" alt="ClientHarbour logo" />
-
-# ClientHarbour
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-dark.png" />
+  <img src="docs/brand/wordmark-light.png" width="360" alt="ClientHarbour" />
+</picture>
 
 **A self-hosted sales tracker CRM for setter and closer teams.**
 Move your pipeline off spreadsheets, keep your data on your own server, and see which deals are at risk before they slip.
@@ -36,14 +37,16 @@ ClientHarbour is a free, open-source alternative you run yourself:
 |---|---|
 | **Home** | A profile snapshot when you sign in: quota attainment ring, Most likely forecast and on-track status, role-based KPIs compared with last month, pipeline by stage, today's meetings, deals that need attention, at-risk deals, key deals, recent activity, path to quota and (for managers) a leaderboard. |
 | **Pipeline** | Drag deals between New, Proposal, Deposit, Follow-Up Ongoing, Meeting Follow-Up, Closed Won and Closed Lost. Closed Lost asks for a closed lost reason, Closed Won for the amount, Deposit for the deposit. |
-| **Lead drawer** | Contact, dates, call outcome, money, custom fields, meeting history, payment ledger, timeline, and AI assist in one panel. |
+| **Lead drawer** | Contact, dates, call outcome, money, custom fields, meeting history, payment ledger, timeline, email, and AI assist in one panel. One-click Email, Call and LinkedIn buttons. |
+| **Email from the CRM** | Each rep connects their own inbox on the Connectors page: **Connect Gmail** (Google sign-in, send-only permission) or any mailbox over SMTP with an app password (Gmail, Outlook, Zoho...). Pick a template, and every sent email is logged on the lead's timeline. |
+| **LinkedIn** | Save a lead's LinkedIn profile, open it in one click, log LinkedIn messages as activity, and track LinkedIn as a lead source. |
 | **Leads** | Every lead in a sortable, filterable list view, with one-click CSV export. |
 | **Dashboard** | Setter, closer and revenue metrics, filterable by rep, lead source and date range. |
 | **Forecast** | End-of-month revenue and cash as Commit, Most likely and Best case, against quota, with every input shown. |
 | **Quotas** | A monthly team quota plus individual quotas for each setter and closer. |
 | **At-risk deals** | Flags for booking lag over 4 days, follow-ups not contacted for 7+ days, and deposits unpaid after 14+ days. All thresholds are configurable. |
 | **Activities** | Setters log calls/DMs and conversations in about 10 seconds a day. |
-| **Import** | Bring leads in from CSV or Excel, with column matching, a preview and duplicate detection. |
+| **Import** | Four ways in: upload CSV/Excel, copy and paste from a spreadsheet, a Google Sheets link, or add one lead. Columns are matched automatically, like HubSpot: by name (including HubSpot, Salesforce and Pipedrive export names) and, for unclear names, by the values inside (emails, phones, LinkedIn links, dates). You review every match before anything is saved, and duplicates are skipped. |
 | **Roles** | Admin, Manager, Setter, Closer. Reps only ever see their own leads and commissions. |
 | **Themes** | Six colour themes: Ember (default), Evergreen, Midnight and Aubergine, original palettes inspired by leading CRMs, plus the open-source Nord and Rosé Pine. Admins set the team default and each person can pick their own. |
 | **Familiar CRM language** | Deal stages, Closed Won / Closed Lost, Amount, Closed lost reason, Last contacted, Quota, Win rate and Commit / Most likely / Best case, so people coming from HubSpot or Salesforce feel at home. |
@@ -60,6 +63,16 @@ ClientHarbour is a free, open-source alternative you run yourself:
 </tr>
 </table>
 
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/import-mapping.png" alt="Import: columns matched automatically" /></td>
+<td width="50%"><img src="docs/screenshots/lead-email.png" alt="Emailing a lead from a template" /></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/screenshots/connectors.png" alt="Connectors: Gmail, SMTP, LinkedIn, Google Sheets" /></td>
+</tr>
+</table>
+
 <p align="center"><img src="docs/screenshots/themes.png" alt="The six colour themes" width="100%" /></p>
 
 <p align="center">
@@ -70,23 +83,21 @@ ClientHarbour is a free, open-source alternative you run yourself:
 
 ## Quick start (Docker)
 
+**New to all this?** Follow the step-by-step **[Install guide](docs/INSTALL-GUIDE.md)**. It assumes no technical knowledge and covers Mac and Windows, from installing Docker to backups.
+
 You need [Docker](https://docs.docker.com/get-docker/) with Compose.
 
 ```bash
 git clone https://github.com/akashkhizar78/clientharbour.git
 cd clientharbour
-cp .env.example .env
-# Edit .env and set POSTGRES_PASSWORD (e.g. the output of: openssl rand -hex 24)
-
-docker compose up -d --build
-docker compose exec api python -m app.cli create-admin --email you@example.com --name "Your Name"
+bash scripts/setup.sh        # Windows: powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 ```
 
-Open **http://localhost** and sign in.
+The setup script creates `.env` with a random database password and `SECRET_KEY`, starts the stack, waits until it's healthy, and creates your admin account (or demo data). Open **http://localhost** and sign in.
 
 Want sample data to explore? Run `docker compose exec api python -m app.cli seed-demo`, then sign in as `admin@demo.clientharbour.app` with password `demo-password-123`. Only do this on a test install.
 
-**Full guide:** [docs/SETUP.md](docs/SETUP.md) covers local development, deploying to a server with HTTPS, backups, upgrades and turning on AI.
+**Technical guide:** [docs/SETUP.md](docs/SETUP.md) covers local development, deploying to a server with HTTPS, backups, upgrades and turning on AI.
 
 ## How it works
 
@@ -97,6 +108,8 @@ flowchart LR
     API --> DB[("PostgreSQL")]
     API -.->|optional, local| Ollama["Ollama"]
     API -.->|optional, opt-in| Claude["Claude API"]
+    API -.->|optional, per user| Mail["Gmail API / SMTP<br/>send only"]
+    API -.->|import only| Sheets["Google Sheets<br/>CSV export"]
 ```
 
 Reps write to **lead cards**, **meetings** (one row per booking, so reschedules keep their history), a **payment ledger** (deposits, payments, refunds) and **activities**. The backend calculates everything else on request. Nothing is entered twice.
@@ -114,6 +127,7 @@ Reps write to **lead cards**, **meetings** (one row per booking, so reschedules 
 - Strict security headers and Content-Security-Policy; the database is never exposed outside Docker
 - Audit log of logins, exports, imports, deletions and settings changes
 - GDPR tools: per-lead data export and permanent erase
+- Email connections are encrypted at rest with a key from your `.env`. Gmail asks only for send permission (it can't read your inbox), and disconnecting revokes the grant at Google. Sending is rate limited.
 - AI is off by default. With Ollama nothing leaves your server. With the Claude API only call notes, or numbers with no names, are sent.
 
 ## Tech stack
@@ -146,6 +160,7 @@ Building with an AI coding assistant? Start with [CLAUDE.md](CLAUDE.md). It hold
 ## Roadmap
 
 - Daily email digest of red flags
+- Two-way email sync (log replies automatically)
 - Google Calendar sync for meetings
 - Webhook intake for new leads (forms, ads)
 - Multi-currency deals

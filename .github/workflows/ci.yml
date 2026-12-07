@@ -71,12 +71,32 @@ jobs:
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v4
-      - name: Build images and smoke test
+      - name: Setup script (creates .env, starts the stack, loads demo data)
+        run: echo 2 | bash scripts/setup.sh
+      - name: Smoke test
         run: |
-          cp .env.example .env
-          sed -i 's/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-only-password/' .env
-          docker compose up -d --build
-          for i in $(seq 1 30); do curl -fs http://localhost/api/health && break; sleep 2; done
+          grep -Eq '^SECRET_KEY=[0-9a-f]{64}$' .env
           curl -fs http://localhost/api/health
           curl -fs http://localhost/ | grep -q ClientHarbour
-          docker compose down -v
+          curl -fs http://localhost/site.webmanifest | grep -q ClientHarbour
+      - name: Backup and restore round trip (commands from docs/INSTALL-GUIDE.md)
+        run: |
+          count() { docker compose exec -T db psql -U clientharbour -tAc "select count(*) from leads" clientharbour; }
+          before=$(count)
+          docker compose exec -T db pg_dump -U clientharbour -f /tmp/backup.sql clientharbour
+          docker compose cp db:/tmp/backup.sql backup.sql
+          docker compose cp backup.sql db:/tmp/backup.sql
+          docker compose exec -T db psql -U clientharbour -d postgres -c "DROP DATABASE clientharbour WITH (FORCE);" -c "CREATE DATABASE clientharbour OWNER clientharbour;"
+          docker compose exec -T db psql -U clientharbour -q -f /tmp/backup.sql clientharbour
+          docker compose restart api
+          after=$(count)
+          echo "leads before=$before after=$after"
+          test "$before" -gt 0 && test "$before" = "$after"
+          for i in $(seq 1 30); do curl -fs http://localhost/api/health && break; sleep 2; done
+          curl -fs http://localhost/api/health
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 100
+      - name: Clean up
+        if: always()
+        run: docker compose down -v

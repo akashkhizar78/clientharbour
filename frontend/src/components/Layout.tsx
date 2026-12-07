@@ -8,13 +8,14 @@ import Icon from "./Icon";
 type Item = { to: string; label: string; icon: string; roles?: string[]; mobile?: boolean; group: "work" | "insight" | "admin" };
 
 const NAV: Item[] = [
-  { to: "/", label: "Home", icon: "sun", mobile: true, group: "work" },
+  { to: "/", label: "Home", icon: "home", mobile: true, group: "work" },
   { to: "/board", label: "Pipeline", icon: "board", mobile: true, group: "work" },
   { to: "/leads", label: "Leads", icon: "list", mobile: true, group: "work" },
   { to: "/activity", label: "Activities", icon: "pencil", mobile: true, group: "work" },
   { to: "/dashboard", label: "Dashboard", icon: "chart", mobile: true, group: "insight" },
   { to: "/forecast", label: "Forecast", icon: "trend", group: "insight" },
   { to: "/import", label: "Import", icon: "upload", group: "admin" },
+  { to: "/connectors", label: "Connectors", icon: "plug", group: "admin" },
   { to: "/settings", label: "Settings", icon: "gear", roles: ["admin", "manager"], group: "admin" },
 ];
 

@@ -3,6 +3,7 @@ import { api, qs } from "./client";
 import type {
   AIStatus,
   AppSettings,
+  ConnectorStatus,
   Dashboard,
   Forecast,
   Lead,
@@ -92,3 +93,6 @@ export const useHome = () =>
     queryKey: ["home"],
     queryFn: () => api<HomeSnapshot>(`/home${qs({ tz_offset: -new Date().getTimezoneOffset() })}`),
   });
+
+export const useConnectors = () =>
+  useQuery({ queryKey: ["connectors"], queryFn: () => api<ConnectorStatus>("/connectors") });

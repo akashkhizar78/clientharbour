@@ -40,6 +40,7 @@ def serialize(lead: Lead, cfg: dict, users: dict[int, User], viewer: User, detai
         "company": lead.company,
         "email": lead.email,
         "phone": lead.phone,
+        "linkedin_url": lead.linkedin_url,
         "source": lead.source,
         "setter_id": lead.setter_id,
         "closer_id": lead.closer_id,

@@ -16,9 +16,11 @@ import {
   toLocalInput,
 } from "../lib/format";
 import { useMover } from "./MoveDialog";
+import EmailComposer from "./EmailComposer";
+import Icon from "./Icon";
 import { errorToast, Field, FlagPills, Spinner, toast } from "./ui";
 
-type Tab = "details" | "meetings" | "money" | "timeline" | "ai";
+type Tab = "details" | "email" | "meetings" | "money" | "timeline" | "ai";
 
 export default function LeadDrawer({ id, onClose }: { id: number | null; onClose: () => void }) {
   const { data: lead, isLoading } = useLead(id);
@@ -75,7 +77,20 @@ export default function LeadDrawer({ id, onClose }: { id: number | null; onClose
                   </button>
                 </div>
               </div>
-              <div className="mt-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button className="btn-secondary min-h-9 px-3 text-xs" onClick={() => setTab("email")} disabled={!lead.email} title={lead.email ? `Email ${lead.email}` : "No email address"}>
+                  <Icon name="mail" className="h-3.5 w-3.5" /> Email
+                </button>
+                {lead.phone && (
+                  <a className="btn-secondary min-h-9 px-3 text-xs" href={`tel:${lead.phone}`}>
+                    <Icon name="phone" className="h-3.5 w-3.5" /> Call
+                  </a>
+                )}
+                {lead.linkedin_url && (
+                  <a className="btn-secondary min-h-9 px-3 text-xs" href={lead.linkedin_url} target="_blank" rel="noopener noreferrer">
+                    <Icon name="link" className="h-3.5 w-3.5" /> LinkedIn
+                  </a>
+                )}
                 <FlagPills flags={lead.flags} />
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2 text-center sm:grid-cols-5">
@@ -89,6 +104,7 @@ export default function LeadDrawer({ id, onClose }: { id: number | null; onClose
                 {(
                   [
                     ["details", "About"],
+                    ["email", "Email"],
                     ["meetings", `Meetings (${lead.meetings.length})`],
                     ["money", `Payments (${lead.payments.length})`],
                     ["timeline", "Activity"],
@@ -112,6 +128,7 @@ export default function LeadDrawer({ id, onClose }: { id: number | null; onClose
               {tab === "meetings" && <Meetings lead={lead} settings={settings} />}
               {tab === "money" && <Money lead={lead} privileged={privileged} />}
               {tab === "timeline" && <Timeline lead={lead} />}
+              {tab === "email" && <EmailComposer lead={lead} settings={settings} me={me} onSent={() => setTab("timeline")} />}
               {tab === "ai" && <AIAssist lead={lead} requestMove={mover.requestMove} />}
             </div>
           </>
@@ -141,6 +158,7 @@ function toDraft(l: LeadDetail): Draft {
     company: l.company ?? "",
     email: l.email ?? "",
     phone: l.phone ?? "",
+    linkedin_url: l.linkedin_url ?? "",
     source: l.source ?? "",
     setter_id: l.setter_id ? String(l.setter_id) : "",
     closer_id: l.closer_id ? String(l.closer_id) : "",
@@ -244,8 +262,11 @@ function Details({
         <Field label="Email">
           <input type="email" value={draft.email} onChange={(e) => set("email", e.target.value)} />
         </Field>
-        <Field label="Phone #">
+        <Field label="Phone number">
           <input type="tel" value={draft.phone} onChange={(e) => set("phone", e.target.value)} />
+        </Field>
+        <Field label="LinkedIn URL">
+          <input type="url" pattern="https://([a-z]{2,3}\.)?linkedin\.com/.*" placeholder="https://www.linkedin.com/in/..." value={draft.linkedin_url} onChange={(e) => set("linkedin_url", e.target.value)} />
         </Field>
         <Field label="Lead source">
           <select value={draft.source} onChange={(e) => set("source", e.target.value)}>
@@ -592,6 +613,7 @@ const TOUCH: { kind: TouchKind; label: string }[] = [
   { kind: "call", label: "Call" },
   { kind: "dm", label: "DM" },
   { kind: "email", label: "Email" },
+  { kind: "linkedin", label: "LinkedIn" },
   { kind: "note", label: "Note" },
 ];
 
@@ -610,7 +632,7 @@ function Timeline({ lead }: { lead: LeadDetail }) {
           add.mutate({ kind, body }, { onSuccess: () => { setBody(""); toast("Activity logged. Last contacted updated."); }, onError: errorToast });
         }}
       >
-        <div className="flex gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
           {TOUCH.map((t) => (
             <button type="button" key={t.kind} onClick={() => setKind(t.kind)} className={`btn flex-1 border ${kind === t.kind ? "border-harbour-700 bg-harbour-50 text-harbour-800" : "border-slate-300"}`}>
               {t.label}

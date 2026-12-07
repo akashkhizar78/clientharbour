@@ -13,6 +13,15 @@ Please **don't open a public issue** for security problems. Use GitHub's private
 - The database has no published port; only the API container can reach it.
 - AI is off by default. With Ollama, nothing leaves the server. With the Claude API, only pasted call notes, or aggregated numbers without names, emails or phones, are sent.
 
+**Email and other connectors**
+- Off unless a person connects their own mailbox. Each user can only use their own connection.
+- Gmail uses OAuth with only `openid email gmail.send`: ClientHarbour can send but never read mail. The one-time OAuth `state` is stored hashed, expires after 10 minutes, and is tied to the signed-in user.
+- Gmail refresh tokens and SMTP passwords are encrypted at rest (Fernet, AES-128-CBC with HMAC-SHA256) with a key derived from `SECRET_KEY`. They are never returned by the API or logged. The `.env.example` placeholder key is refused.
+- Disconnecting deletes the stored secret and revokes the Gmail grant at Google.
+- Subjects and Cc are validated against header injection. Sending is limited to 100 emails per user per hour, and every send is audit logged and saved on the lead's timeline.
+- Google Sheets import only fetches `docs.google.com` links (and Google's own download host on redirect), with a 5 MB cap. Nothing is stored except the imported leads.
+- LinkedIn is integrated by profile links and logged activity only. No LinkedIn credentials are ever requested.
+
 **Accounts and sessions**
 - Passwords hashed with Argon2id, minimum 10 characters.
 - Server-side sessions: random 32-byte tokens, stored only as SHA-256 hashes, in `HttpOnly`, `Secure`, `SameSite=Lax` cookies, expiring after 12 hours.
@@ -28,7 +37,7 @@ Please **don't open a public issue** for security problems. Use GitHub's private
 **Input and output**
 - Every request body and query is validated with Pydantic. All database access goes through the ORM with bound parameters.
 - CSV exports escape cells starting with `=`, `+`, `-` or `@` to block spreadsheet formula injection.
-- Uploads: `.csv` and `.xlsx` only, 5 MB limit (6 MB at the proxy), parsed and discarded.
+- Uploads: `.csv`, `.tsv` and `.xlsx` only, 5 MB limit (6 MB at the proxy), parsed and discarded.
 - AI output is treated as untrusted. Only known values are accepted and nothing is saved without a person applying it.
 - React escapes all rendered text. No raw HTML rendering is used.
 
@@ -50,7 +59,7 @@ Please **don't open a public issue** for security problems. Use GitHub's private
 Self-hosting means some security is in your hands:
 
 - Keep `COOKIE_SECURE=true` and `APP_ENV=production` on any server.
-- Use a long random `POSTGRES_PASSWORD` and keep `.env` private (`chmod 600 .env`).
+- Use a long random `POSTGRES_PASSWORD` and `SECRET_KEY`, and keep `.env` private (`chmod 600 .env`; `scripts/setup.sh` does both). Anyone with `SECRET_KEY` and a database copy can decrypt saved email connections.
 - Allow only ports 22, 80 and 443 in the firewall.
 - Back up the database, encrypt backups, and test a restore.
 - Update regularly: `git pull && docker compose up -d --build`.

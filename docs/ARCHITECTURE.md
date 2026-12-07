@@ -15,6 +15,8 @@ flowchart TB
     api --> db
     api -.-> ollama
     api -.->|opt-in only| anthropic["Claude API"]
+    api -.->|per user, send only| mail["Gmail API / SMTP server"]
+    api -.->|import only| sheets["Google Sheets CSV export"]
 ```
 
 The browser only ever talks to one origin. Caddy serves the static frontend and forwards `/api/*` to FastAPI, so session cookies are first-party and CORS is never needed in production.
@@ -44,6 +46,8 @@ erDiagram
     LEAD ||--o{ ACTIVITY : timeline
     USER ||--o{ AUDIT_LOG : "acted"
     USER ||--o{ GOAL : "rep quota (team quota has no user)"
+    USER ||--o| EMAIL_ACCOUNT : "connects (secret encrypted)"
+    USER ||--o{ OAUTH_STATE : "pending Gmail sign-in (hashed, 10 min)"
     GOAL { string month "YYYY-MM" }
     APP_SETTING { string key "JSON value" }
 ```
@@ -90,6 +94,24 @@ sequenceDiagram
 
 Every lead query goes through `scope_leads()`, which limits setters and closers to leads where they are the setter or the closer. Single-lead lookups return 404 (not 403) for other people's leads, so IDs can't be probed. Dashboard and forecast endpoints force `rep_id` to the signed-in rep. Tests in `backend/tests/test_permissions.py` cover the forbidden cases.
 
+## Connectors
+
+`services/mail.py` holds both email paths behind one `send()`:
+
+- **Gmail (OAuth 2.0 web-server flow).** `gmail_start` stores a hashed one-time `state` and returns Google's consent URL with `access_type=offline`. The callback is a plain browser GET, so it checks the session cookie itself, matches the state to the same user, exchanges the code, reads the verified email from the `id_token`, and stores only the refresh token, encrypted. Each send exchanges it for a short-lived access token and calls `users.messages.send` with an RFC 5322 message built by Python's `email` package. Disconnecting revokes the token at Google.
+- **SMTP.** `smtplib` with STARTTLS or implicit TLS. The login is tested before anything is saved; the password is encrypted.
+
+Encryption is Fernet with a key derived from `SECRET_KEY` (SHA-256). Errors become a `MailError` with a message safe to show the user, and the last error is kept on the account so the UI can say "reconnect". A sent email becomes an `email` activity, which updates Last contacted like any other touch.
+
+## Import
+
+`services/importer.py` reads one of three sources into the same list of rows: an uploaded CSV/TSV/XLSX, pasted spreadsheet text (tab, comma or semicolon separated, detected), or a Google Sheets link rewritten to its CSV export URL (only Google hosts are followed, 5 MB cap). `analyze()` then matches each column:
+
+1. **By name.** Headers are normalised (case, punctuation, `Person - ` style prefixes) and looked up in an alias table that includes HubSpot, Salesforce and Pipedrive export names.
+2. **By values.** Unmatched columns are sampled: mostly emails, phone numbers, LinkedIn URLs or dates map to that field.
+
+The UI shows every match with its method and sample values, and the user can change any of them or choose "Don't import". The same request is re-sent for preview and for import, with the chosen `mapping`, so nothing is stored between steps. Stage labels such as "In Progress" or "Closed Won" map to the fixed status keys, first and last name are joined, custom fields are type-converted, and leads with an existing email or phone are skipped.
+
 ## AI integration
 
 `services/ai.py` talks to either Ollama (`/api/chat`) or the Anthropic Messages API through `httpx`. The provider is chosen by an admin setting, falling back to the `AI_PROVIDER` environment variable. The API key is only read from the environment.
@@ -114,5 +136,6 @@ Every lead query goes through `scope_leads()`, which limits setters and closers 
 | `test_permissions.py` | Reps can't read or edit others' leads, change commissions, record refunds, or reach admin endpoints |
 | `test_leads.py` | Stage rules, payment ledger maths, reschedule history, flags, import and duplicates, CSV injection escaping, AI output sanitising |
 | `test_metrics.py` | Every dashboard and forecast number against a hand-calculated dataset |
+| `test_import_connectors.py` | Column matching by name and by values, paste and Sheets sources, the full Gmail OAuth flow (mocked Google), secrets encrypted at rest, header injection, SMTP, revoke on disconnect, other users' leads |
 
-CI also runs the migrations against PostgreSQL, checks that models and migrations match (`alembic check`), audits dependencies, and builds and smoke-tests the Docker stack.
+CI also runs the migrations against PostgreSQL, checks that models and migrations match (`alembic check`), audits dependencies, and builds the Docker stack with `scripts/setup.sh`, smoke-tests it, and runs the backup and restore commands from the install guide.

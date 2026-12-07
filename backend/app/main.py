@@ -2,7 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.api import admin, auth, insights, leads, users
+from app.api import admin, auth, connectors, insights, leads, users
 from app.config import get_settings
 
 SECURITY_HEADERS = {
@@ -43,7 +43,7 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
         allow_headers=["Content-Type", "X-CSRF-Token"],
     )
-    for r in (auth.router, users.router, leads.router, insights.router, admin.router):
+    for r in (auth.router, users.router, leads.router, insights.router, admin.router, connectors.router):
         app.include_router(r)
 
     @app.get("/api/health", tags=["meta"])

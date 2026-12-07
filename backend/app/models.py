@@ -28,8 +28,8 @@ OPEN_FOLLOW_UP_STATUSES = ("proposal", "follow_up", "meeting_follow_up")
 MEETING_STATUSES = ("scheduled", "show", "no_show", "rescheduled_us", "rescheduled_them", "cancelled", "dq")
 SALE_TYPES = ("one_call", "follow_up")
 PAYMENT_KINDS = ("deposit", "payment", "refund")
-ACTIVITY_KINDS = ("note", "call", "email", "dm", "status_change", "ai")
-TOUCH_KINDS = ("note", "call", "email", "dm")
+ACTIVITY_KINDS = ("note", "call", "email", "dm", "linkedin", "status_change", "ai")
+TOUCH_KINDS = ("note", "call", "email", "dm", "linkedin")
 
 
 class User(Base):
@@ -66,6 +66,7 @@ class Lead(Base):
     company: Mapped[str | None] = mapped_column(String(160))
     email: Mapped[str | None] = mapped_column(String(255), index=True)
     phone: Mapped[str | None] = mapped_column(String(50), index=True)
+    linkedin_url: Mapped[str | None] = mapped_column(String(255))
     source: Mapped[str | None] = mapped_column(String(80), index=True)
     setter_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     closer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
@@ -182,3 +183,35 @@ class AuditLog(Base):
     detail: Mapped[dict] = mapped_column(JSON, default=dict)
     ip: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+
+class EmailAccount(Base):
+    """A user's connected mailbox for sending email from ClientHarbour. Secrets are encrypted at rest."""
+
+    __tablename__ = "email_accounts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
+    provider: Mapped[str] = mapped_column(String(20))  # gmail | smtp
+    email: Mapped[str] = mapped_column(String(255))
+    display_name: Mapped[str | None] = mapped_column(String(120))
+    secret_enc: Mapped[str] = mapped_column(Text)  # Fernet: Gmail refresh token or SMTP password
+    smtp_host: Mapped[str | None] = mapped_column(String(255))
+    smtp_port: Mapped[int | None] = mapped_column(Integer)
+    smtp_security: Mapped[str | None] = mapped_column(String(10))  # starttls | ssl
+    smtp_username: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime)
+    last_error: Mapped[str | None] = mapped_column(String(255))
+
+
+class OAuthState(Base):
+    """Short-lived OAuth 'state' values that tie a Google redirect back to the user who started it."""
+
+    __tablename__ = "oauth_states"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    state_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    provider: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

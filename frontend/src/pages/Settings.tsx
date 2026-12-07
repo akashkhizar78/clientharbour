@@ -3,14 +3,14 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { api } from "../api/client";
 import { useAIStatus, useMe, useSettings } from "../api/hooks";
-import type { AppSettings, AuditRow, CustomFieldDef, Goal, Role, User } from "../api/types";
+import type { AppSettings, AuditRow, CustomFieldDef, EmailTemplate, Goal, Role, User } from "../api/types";
 import { STATUSES } from "../api/types";
 import Icon from "../components/Icon";
 import { errorToast, Field, Modal, PageHeader, Spinner, toast } from "../components/ui";
 import { normalizeTheme, THEMES, type ThemeKey } from "../lib/theme";
 import { dateTime, money, ROLE_LABELS } from "../lib/format";
 
-type Tab = "general" | "lists" | "thresholds" | "team" | "goals" | "fields" | "ai" | "audit";
+type Tab = "general" | "lists" | "thresholds" | "team" | "goals" | "fields" | "templates" | "ai" | "audit";
 const TABS: [Tab, string, string][] = [
   ["general", "General", "gear"],
   ["team", "Team", "users"],
@@ -18,6 +18,7 @@ const TABS: [Tab, string, string][] = [
   ["lists", "Lists & labels", "list"],
   ["thresholds", "At-risk rules & forecast", "alert"],
   ["fields", "Custom fields", "pencil"],
+  ["templates", "Email templates", "mail"],
   ["ai", "AI", "sparkle"],
   ["audit", "Audit log", "shield"],
 ];
@@ -56,6 +57,7 @@ export default function SettingsPage() {
           {tab === "team" && <Team me={me} />}
           {tab === "goals" && <Goals />}
           {tab === "fields" && <CustomFields s={settings} />}
+          {tab === "templates" && <EmailTemplates s={settings} />}
           {tab === "ai" && <AISettings s={settings} />}
           {tab === "audit" && <Audit />}
         </div>
@@ -417,6 +419,41 @@ function CustomFields({ s }: { s: AppSettings }) {
       ))}
       <button type="button" className="btn-secondary self-start" onClick={() => setFields([...fields, { key: "", label: "", type: "text", options: [] }])}>
         + Add field
+      </button>
+    </FormCard>
+  );
+}
+
+function EmailTemplates({ s }: { s: AppSettings }) {
+  const save = useSaveSettings();
+  const [list, setList] = useState<EmailTemplate[]>(s.email_templates ?? []);
+  const edit = (i: number, k: keyof EmailTemplate, v: string) => setList((l) => l.map((t, j) => (j === i ? { ...t, [k]: v } : t)));
+  return (
+    <FormCard
+      title="Email templates"
+      hint="Ready-made emails reps can pick in a lead's Email tab. Placeholders are filled in for each lead: {{first_name}}, {{name}}, {{company}}, {{amount}}, {{sender_name}}."
+      onSubmit={() => save({ email_templates: list.filter((t) => t.name.trim() && t.subject.trim() && t.body.trim()) })}
+    >
+      {list.map((t, i) => (
+        <div key={i} className="grid gap-3 rounded-lg border border-slate-200 p-4 lg:grid-cols-2">
+          <Field label="Template name">
+            <input maxLength={80} value={t.name} onChange={(e) => edit(i, "name", e.target.value)} />
+          </Field>
+          <Field label="Subject">
+            <input maxLength={200} value={t.subject} onChange={(e) => edit(i, "subject", e.target.value)} />
+          </Field>
+          <div className="lg:col-span-2">
+            <Field label="Message">
+              <textarea rows={6} maxLength={5000} value={t.body} onChange={(e) => edit(i, "body", e.target.value)} />
+            </Field>
+          </div>
+          <button type="button" className="btn-danger justify-self-start" onClick={() => setList((l) => l.filter((_, j) => j !== i))}>
+            Remove
+          </button>
+        </div>
+      ))}
+      <button type="button" className="btn-secondary self-start" disabled={list.length >= 30} onClick={() => setList((l) => [...l, { name: "", subject: "", body: "" }])}>
+        <Icon name="plus" /> Add template
       </button>
     </FormCard>
   );

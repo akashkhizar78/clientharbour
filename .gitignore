@@ -20,3 +20,8 @@ dist/
 .idea/
 .vscode/
 *.tsbuildinfo
+
+# Database backups (contain customer data)
+backup*.sql
+backup*.sql.gz
+backups/

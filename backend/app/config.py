@@ -26,6 +26,17 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-haiku-5-5"
 
+    # Encrypts connector secrets (Gmail tokens, SMTP passwords). Required for connectors.
+    secret_key: str = ""
+    # Google OAuth client for the Gmail connector (Google Cloud console > Credentials)
+    google_client_id: str = ""
+    google_client_secret: str = ""
+
+    @property
+    def public_url(self) -> str:
+        """The address people open ClientHarbour at (used for OAuth redirects)."""
+        return self.frontend_origin.rstrip("/")
+
     @property
     def is_dev(self) -> bool:
         return self.app_env == "development"

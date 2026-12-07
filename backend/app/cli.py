@@ -21,7 +21,11 @@ from app.timeutil import utcnow
 
 
 def create_admin(email: str, name: str, password: str | None) -> None:
-    password = password or getpass.getpass("Password (min 10 chars): ")
+    if not password:
+        print("Type a password and press Enter. Nothing shows on screen while you type; that is normal.")
+        password = getpass.getpass("Password (min 10 characters): ")
+        if len(password) >= MIN_PASSWORD_LENGTH and getpass.getpass("Type it again: ") != password:
+            sys.exit("The two passwords didn't match. Run the command again.")
     if len(password) < MIN_PASSWORD_LENGTH:
         sys.exit("Password must be at least 10 characters.")
     with SessionLocal() as db:

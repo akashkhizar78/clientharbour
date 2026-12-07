@@ -130,14 +130,15 @@ def test_csv_import_dry_run_duplicates_and_commit(as_user):
     )
     files = {"file": ("leads.csv", csv_bytes, "text/csv")}
     r = api.post("/api/import?dry_run=true", files=files).json()
-    assert r["ready"] == 1 and r["created"] == 0
+    # Ann is ready; the row with no name gets one from its email address ("Nobody")
+    assert r["ready"] == 2 and r["created"] == 0
     assert {d["name"] for d in r["duplicates"]} == {"Bob", "Cid"}  # same email / same phone
-    assert len(r["errors"]) == 2 and r["unmatched_columns"] == ["Mystery"]
+    assert [e["row"] for e in r["errors"]] == [6] and r["unmatched_columns"] == ["Mystery"]
     assert len(api.get("/api/leads").json()) == 1
 
     r = api.post("/api/import?dry_run=false", files=files).json()
-    assert r["created"] == 1
-    assert len(api.get("/api/leads").json()) == 2
+    assert r["created"] == 2
+    assert len(api.get("/api/leads").json()) == 3
 
 
 def test_import_rejects_other_file_types(as_user):

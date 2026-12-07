@@ -18,7 +18,8 @@ Main screens:
 | Dashboard | Setter, closer and money metrics, filterable by rep, source and date range |
 | Forecast | End-of-month revenue and cash projection (Commit, Most likely, Best case) |
 | Activities | Setter daily input: calls/DMs and conversations |
-| Import | CSV/XLSX import with duplicate check |
+| Import | File, paste or Google Sheets link; automatic column matching (by name, then by values) the user can change; preview; duplicate check |
+| Connectors | Each user connects their own mailbox (Gmail OAuth or SMTP) to email leads; LinkedIn and Google Sheets are built in |
 | Settings | Admin: users, lead sources, closed lost reasons, at-risk rules, quotas, theme, AI. Managers: quotas |
 
 ## 2. Tech stack (do not swap without discussion)
@@ -43,8 +44,8 @@ backend/
     core/              security.py (hashing, sessions, CSRF), deps.py (auth + role guards),
                        ratelimit.py, audit.py
     services/          Pure business logic: lead_calc.py, metrics.py, projection.py, home.py, leads.py,
-                       importer.py, ai.py, settings_store.py
-    api/               Thin routers: auth, users, leads (+ meetings, payments, activities),
+                       importer.py, mail.py, ai.py, settings_store.py
+    api/               Thin routers: auth, users, leads (+ meetings, payments, activities), connectors (+ lead email),
                        insights (home, dashboard, forecast, my day, daily input, quotas, AI), admin (settings, import, export)
     cli.py             create-admin, seed-demo
   alembic/             Migrations
@@ -52,11 +53,13 @@ backend/
 frontend/
   src/
     api/               client.ts (fetch + CSRF), hooks.ts (TanStack Query), types.ts
-    components/        Layout, LeadDrawer, MoveDialog, QuickAdd, Filters, DateRange, Icon, drawer, ui
+    components/        Layout, LeadDrawer, EmailComposer, MoveDialog, QuickAdd, Filters, DateRange, Icon, drawer, ui
     pages/             One file per screen
     lib/               format.ts, theme.ts (themes, legacy names, chart colours)
   deploy/Caddyfile     Static files, /api proxy, HTTPS, security headers
-docs/                  SETUP, METRICS, ARCHITECTURE, API, screenshots
+  public/              favicon.svg (master logo), PNG icons, site.webmanifest
+scripts/               setup.sh (Mac/Linux), setup.ps1 (Windows): create .env, start, first account
+docs/                  INSTALL-GUIDE (non-technical), SETUP, METRICS, ARCHITECTURE, API, brand, screenshots
 ```
 
 Rules:
@@ -67,10 +70,12 @@ Rules:
 
 - `User`: email, full name, role (`admin`, `manager`, `setter`, `closer`), password hash, active flag, default commission %.
 - `Session`: hashed session token, hashed CSRF token, user, expiry. Sessions are server side so they can be revoked.
-- `Lead`: contact fields, source, setter, closer, status, timestamps (`created_at`, `first_contact_at`, `won_at`, `lost_at`, `last_touch_at`), `offer_made`, `sale_type`, `loss_reason`, `deal_value`, `setter_commission_pct`, `closer_commission_pct`, `custom_fields` (JSON).
+- `Lead`: contact fields (including `linkedin_url`, https linkedin.com only), source, setter, closer, status, timestamps (`created_at`, `first_contact_at`, `won_at`, `lost_at`, `last_touch_at`), `offer_made`, `sale_type`, `loss_reason`, `deal_value`, `setter_commission_pct`, `closer_commission_pct`, `custom_fields` (JSON).
 - `Meeting`: one row per booking. `booked_at`, `scheduled_for`, `status` (`scheduled`, `show`, `no_show`, `rescheduled_us`, `rescheduled_them`, `cancelled`, `dq`). A reschedule closes the old meeting with a rescheduled status and creates a new one. Never overwrite meeting history.
 - `Payment`: ledger rows per lead with `kind` (`deposit`, `payment`, `refund`), positive `amount`, `paid_on`. Cash Collected, Deposit Amount, Refunds, Date Paid In Full and Days to Collect are derived from this ledger, never stored.
-- `Activity`: timeline entries (`note`, `call`, `email`, `dm`, `status_change`, `ai`). Logging a `call`, `email`, `dm` or `note` updates `Lead.last_touch_at` automatically.
+- `Activity`: timeline entries (`note`, `call`, `email`, `dm`, `linkedin`, `status_change`, `ai`). Logging a `call`, `email`, `dm`, `linkedin` or `note` updates `Lead.last_touch_at` automatically. Sending an email from the CRM creates an `email` activity.
+- `EmailAccount`: one per user. `provider` (`gmail`, `smtp`), sender email, `secret_enc` (Fernet-encrypted refresh token or SMTP password), SMTP host/port/security/username, `last_used_at`, `last_error`.
+- `OAuthState`: hashed one-time OAuth `state`, user, created_at. Valid 10 minutes, deleted on use.
 - `SetterDaily`: one row per setter per day: dials/DMs sent, conversations.
 - `Goal`: monthly revenue quota (`month` as `YYYY-MM`). `user_id` NULL is the team quota, otherwise a rep's quota. Unique per month and user.
 - `AppSetting`: key/value JSON (sources, loss reasons, thresholds, currency, commission base, AI provider, projection defaults, custom field definitions).
@@ -101,6 +106,8 @@ Stage change rules (enforced in the backend, prompted in the UI):
 13. GDPR: per-lead JSON export and hard erase (lead plus meetings, payments, activities), admin only, audit logged.
 14. AI is **off by default**. With `ollama`, nothing leaves the server. With `anthropic`, only the data needed for the request is sent: call notes for note parsing, and aggregated numbers (no names, emails or phones) for weekly insights. The UI must say which provider is active before the user sends notes.
 15. AI suggestions are never saved automatically. The user reviews and applies them.
+16. Connectors: each user connects only their own mailbox. Gmail requests `openid email gmail.send` only (never read scopes). Refresh tokens and SMTP passwords are encrypted with a key derived from `SECRET_KEY` (32+ chars, placeholder refused), never returned or logged, and revoked/deleted on disconnect. Subjects and Cc are validated against header injection; sending is rate limited (100/hour/user) and audit logged.
+17. Import from a URL only fetches Google Sheets hosts (`docs.google.com`, `*.googleusercontent.com` on redirect) with redirects followed by hand and a 5 MB cap. Never fetch arbitrary URLs from user input.
 
 ## 6. Metrics
 

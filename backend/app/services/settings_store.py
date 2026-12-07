@@ -11,7 +11,7 @@ DEFAULTS: dict[str, Any] = {
     "company_name": "ClientHarbour",
     "theme": "ember",  # default colour theme; each user can pick their own on their device
     "currency": "EUR",
-    "sources": ["Instagram", "Facebook Ads", "YouTube", "Referral", "Website", "Cold Outreach"],
+    "sources": ["Instagram", "Facebook Ads", "LinkedIn", "YouTube", "Referral", "Website", "Cold Outreach"],
     "loss_reasons": ["Price", "Timing", "Partner/Spouse", "Competitor", "Ghosted", "Not Qualified"],
     "status_labels": {
         "new": "New",
@@ -43,6 +43,28 @@ DEFAULTS: dict[str, Any] = {
     "default_balance_collection_rate": 0.3,
     # AI: provider choice is a setting; keys and URLs come from the environment
     "ai_provider": None,  # None means "use the environment default"
+    # Email templates. Placeholders: {{first_name}} {{name}} {{company}} {{amount}} {{sender_name}}
+    "email_templates": [
+        {
+            "name": "Follow-up after call",
+            "subject": "Great speaking with you, {{first_name}}",
+            "body": "Hi {{first_name}},\n\nThanks for your time today. As promised, here is a quick summary of "
+            "what we discussed and the next step.\n\nWould you like to go ahead? Just reply to this email.\n\n"
+            "Best,\n{{sender_name}}",
+        },
+        {
+            "name": "Meeting reminder",
+            "subject": "Reminder: our call",
+            "body": "Hi {{first_name}},\n\nA quick reminder about our call. If the time no longer works, reply "
+            "and I'll find a new slot.\n\nSee you soon,\n{{sender_name}}",
+        },
+        {
+            "name": "Balance reminder",
+            "subject": "Next step for {{company}}",
+            "body": "Hi {{first_name}},\n\nThanks again for your deposit. The remaining balance of your "
+            "{{amount}} plan is now due. Reply if you have any questions.\n\nBest,\n{{sender_name}}",
+        },
+    ],
     # Extra fields teams can add to every lead card
     "custom_fields": [],  # [{"key": "budget", "label": "Budget", "type": "text|number|date|select", "options": []}]
 }
