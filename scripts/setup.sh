@@ -30,7 +30,7 @@ say "3/4  Starting ClientHarbour (the first time takes 3 to 10 minutes)"
 docker compose up -d --build
 printf "Waiting for the app to be ready"
 for _ in $(seq 1 90); do
-  if docker compose exec -T api python -c "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/health')" >/dev/null 2>&1; then
+  if docker compose exec -T api python -c "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/health')" </dev/null >/dev/null 2>&1; then
     ready=1; break
   fi
   printf "."; sleep 2
@@ -43,7 +43,7 @@ say "4/4  Your first account"
 echo "  1) Create my administrator account (recommended)"
 echo "  2) Load demo data to look around first"
 echo "  3) Skip"
-read -r -p "Choose 1, 2 or 3: " choice
+read -r -p "Choose 1, 2 or 3: " choice || choice=3
 case "$choice" in
   1)
     read -r -p "Your email: " email
@@ -51,7 +51,7 @@ case "$choice" in
     docker compose exec api python -m app.cli create-admin --email "$email" --name "$name"
     ;;
   2)
-    docker compose exec -T api python -m app.cli seed-demo
+    docker compose exec -T api python -m app.cli seed-demo </dev/null
     ;;
   *) echo "Skipped. You can do this later (see docs/INSTALL-GUIDE.md, Part 5)." ;;
 esac
