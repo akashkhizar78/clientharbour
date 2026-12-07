@@ -28,8 +28,8 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-harbour-900 to-harbour-700 p-4">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+    <div className="hero flex min-h-dvh items-center justify-center p-4">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-surface p-7 shadow-2xl ring-1 ring-black/5">
         <div className="mb-6 flex items-center gap-3">
           <img src="/favicon.svg" alt="" className="h-10 w-10" />
           <div>

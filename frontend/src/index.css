@@ -1,29 +1,163 @@
 @import "tailwindcss";
 
+/*
+ * Themes. Each theme only sets CSS variables; components use the semantic
+ * colour names below (harbour-*, app, surface, side-*), so a theme switch
+ * restyles the whole app with no component changes.
+ *
+ *   harbour    ClientHarbour's own navy + sky palette (default)
+ *   nord       based on Nord by Arctic Ice Studio (github.com/nordtheme/nord)
+ *   catppuccin based on Catppuccin Latte (github.com/catppuccin/palette)
+ *   rosepine   based on Rose Pine Dawn (github.com/rose-pine/rose-pine-palette)
+ *
+ * Chart colours are tuned per theme and validated for colour-blind separation.
+ * Red stays reserved for revenue leaks in every theme.
+ */
+
+:root,
+[data-theme="harbour"] {
+  --accent-50: #f0f9ff;
+  --accent-100: #e0f2fe;
+  --accent-200: #bae6fd;
+  --accent-300: #7dd3fc;
+  --accent-400: #38bdf8;
+  --accent-500: #0ea5e9;
+  --accent-600: #0284c7;
+  --accent-700: #0369a1;
+  --accent-800: #075985;
+  --accent-900: #0c4a6e;
+  --app-bg: #edf2f8;
+  --surface: #ffffff;
+  --side-from: #0a1a2f;
+  --side-to: #0f2d4d;
+  --side-fg: #e6eef7;
+  --side-muted: #8aa3bf;
+  --side-active: rgb(56 189 248 / 0.16);
+  --side-active-fg: #7dd3fc;
+  --hero-from: #0c4a6e;
+  --hero-to: #0891b2;
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+}
+
+[data-theme="nord"] {
+  /* Polar Night sidebar, Snow Storm background, Frost accents */
+  --accent-50: #eef3f9;
+  --accent-100: #dde6f2;
+  --accent-200: #c2d2e7;
+  --accent-300: #a3bbd9;
+  --accent-400: #81a1c1;
+  --accent-500: #6a8bb5;
+  --accent-600: #5e81ac;
+  --accent-700: #4c6d96;
+  --accent-800: #3e5a7c;
+  --accent-900: #2f455f;
+  --app-bg: #eceff4;
+  --surface: #ffffff;
+  --side-from: #2e3440;
+  --side-to: #3b4252;
+  --side-fg: #eceff4;
+  --side-muted: #a7b1c2;
+  --side-active: rgb(136 192 208 / 0.18);
+  --side-active-fg: #88c0d0;
+  --hero-from: #3b4252;
+  --hero-to: #5e81ac;
+  --chart-1: #4c7fc4;
+  --chart-2: #c9683a;
+}
+
+[data-theme="catppuccin"] {
+  /* Latte base and text, mauve accent, blue + peach charts */
+  --accent-50: #f5f0fe;
+  --accent-100: #ebe0fd;
+  --accent-200: #d8c2fb;
+  --accent-300: #bf9bf8;
+  --accent-400: #a46ef4;
+  --accent-500: #9550f1;
+  --accent-600: #8839ef;
+  --accent-700: #7226d6;
+  --accent-800: #5d1fae;
+  --accent-900: #4a1a88;
+  --app-bg: #eff1f5;
+  --surface: #ffffff;
+  --side-from: #4c4f69;
+  --side-to: #5c5f77;
+  --side-fg: #eff1f5;
+  --side-muted: #bcc0cc;
+  --side-active: rgb(114 135 253 / 0.25);
+  --side-active-fg: #dce0fe;
+  --hero-from: #8839ef;
+  --hero-to: #1e66f5;
+  --chart-1: #1e66f5;
+  --chart-2: #fe640b;
+}
+
+[data-theme="rosepine"] {
+  /* Dawn base and surface, pine accent, iris highlights */
+  --accent-50: #eef6f8;
+  --accent-100: #d6eaf0;
+  --accent-200: #aed4e0;
+  --accent-300: #7fb8cb;
+  --accent-400: #56949f;
+  --accent-500: #3a7f95;
+  --accent-600: #286983;
+  --accent-700: #215870;
+  --accent-800: #1b475b;
+  --accent-900: #153847;
+  --app-bg: #faf4ed;
+  --surface: #fffaf3;
+  --side-from: #191724;
+  --side-to: #26233a;
+  --side-fg: #e0def4;
+  --side-muted: #908caa;
+  --side-active: rgb(235 188 186 / 0.16);
+  --side-active-fg: #ebbcba;
+  --hero-from: #286983;
+  --hero-to: #907aa9;
+  --chart-1: #2b7fa8;
+  --chart-2: #e0901e;
+}
+
+@theme inline {
+  --color-harbour-50: var(--accent-50);
+  --color-harbour-100: var(--accent-100);
+  --color-harbour-200: var(--accent-200);
+  --color-harbour-300: var(--accent-300);
+  --color-harbour-400: var(--accent-400);
+  --color-harbour-500: var(--accent-500);
+  --color-harbour-600: var(--accent-600);
+  --color-harbour-700: var(--accent-700);
+  --color-harbour-800: var(--accent-800);
+  --color-harbour-900: var(--accent-900);
+  --color-app: var(--app-bg);
+  --color-surface: var(--surface);
+  --color-side-fg: var(--side-fg);
+  --color-side-muted: var(--side-muted);
+  --color-side-active: var(--side-active);
+  --color-side-active-fg: var(--side-active-fg);
+}
+
 @theme {
-  --color-harbour-50: #f0f9ff;
-  --color-harbour-100: #e0f2fe;
-  --color-harbour-500: #0ea5e9;
-  --color-harbour-600: #0284c7;
-  --color-harbour-700: #0369a1;
-  --color-harbour-800: #075985;
-  --color-harbour-900: #0c4a6e;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 @layer base {
-  input, select, textarea { @apply rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-harbour-600 focus:ring-2 focus:ring-harbour-100; min-height: 40px; }
-  input[type="checkbox"] { min-height: auto; @apply h-4 w-4 p-0; }
+  body { @apply bg-app text-slate-900; }
+  input, select, textarea { @apply rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm outline-none transition focus:border-harbour-600 focus:ring-2 focus:ring-harbour-100; min-height: 40px; }
+  input:disabled, select:disabled { @apply bg-slate-50 text-slate-500; }
+  input[type="checkbox"] { min-height: auto; @apply h-4 w-4 p-0 accent-harbour-700; }
   label { @apply text-xs font-medium text-slate-600; }
 }
 
 @utility btn { @apply inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50; }
-@utility btn-primary { @apply btn bg-harbour-700 text-white hover:bg-harbour-800; }
-@utility btn-secondary { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
-@utility btn-ghost { @apply btn text-slate-600 hover:bg-slate-100; }
-@utility btn-danger { @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50; }
-@utility card { @apply rounded-xl border border-slate-200 bg-white; }
+@utility btn-primary { @apply btn bg-harbour-700 text-white shadow-sm hover:bg-harbour-800; }
+@utility btn-secondary { @apply btn border border-slate-300 bg-surface text-slate-700 hover:border-harbour-300 hover:bg-harbour-50; }
+@utility btn-ghost { @apply btn text-slate-600 hover:bg-harbour-50 hover:text-harbour-800; }
+@utility btn-danger { @apply btn border border-red-200 bg-surface text-red-700 hover:bg-red-50; }
+@utility card { @apply rounded-xl border border-slate-200/80 bg-surface shadow-[0_1px_2px_rgb(15_23_42/0.04),0_1px_6px_rgb(15_23_42/0.04)]; }
 @utility chip { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium; }
+@utility sidebar { background: linear-gradient(180deg, var(--side-from), var(--side-to)); }
+@utility hero { background: linear-gradient(120deg, var(--hero-from), var(--hero-to)); }
 
 .scroll-thin::-webkit-scrollbar { height: 8px; width: 8px; }
 .scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }

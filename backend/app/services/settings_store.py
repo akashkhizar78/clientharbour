@@ -9,6 +9,7 @@ from app.models import AppSetting
 
 DEFAULTS: dict[str, Any] = {
     "company_name": "ClientHarbour",
+    "theme": "harbour",  # default colour theme; each user can pick their own on their device
     "currency": "EUR",
     "sources": ["Instagram", "Facebook Ads", "YouTube", "Referral", "Website", "Cold Outreach"],
     "loss_reasons": ["Price", "Timing", "Partner/Spouse", "Competitor", "Ghosted", "Not Qualified"],

@@ -59,5 +59,7 @@ def test_settings_validation(as_user):
     admin = as_user("admin")
     assert admin.patch("/api/settings", json={"booking_lag_days": -1}).status_code == 422
     assert admin.patch("/api/settings", json={"unknown_key": 1}).status_code == 422
+    assert admin.patch("/api/settings", json={"theme": "neon"}).status_code == 422
+    assert admin.patch("/api/settings", json={"theme": "nord"}).json()["theme"] == "nord"
     r = admin.patch("/api/settings", json={"booking_lag_days": 5, "currency": "USD"})
     assert r.status_code == 200 and r.json()["booking_lag_days"] == 5

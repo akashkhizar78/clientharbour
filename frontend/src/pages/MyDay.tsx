@@ -4,7 +4,7 @@ import { useMe, useMyDay, useSettings } from "../api/hooks";
 import type { Lead } from "../api/types";
 import { useOpenLead } from "../components/drawer";
 import QuickAdd from "../components/QuickAdd";
-import { Empty, FlagPills, PageHeader, Spinner, StatusChip } from "../components/ui";
+import { Empty, FlagPills, Spinner, StatusChip } from "../components/ui";
 import { money, relative, timeOnly } from "../lib/format";
 
 export default function MyDayPage() {
@@ -21,24 +21,45 @@ export default function MyDayPage() {
 
   return (
     <>
-      <PageHeader
-        title={`${greeting}, ${me.full_name.split(" ")[0]}`}
-        subtitle={new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}
-        actions={
-          <>
+      <section className="hero mb-6 overflow-hidden rounded-2xl p-5 text-white shadow-sm md:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-sm text-white/75">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">
+              {greeting}, {me.full_name.split(" ")[0]}
+            </h1>
+            <p className="mt-1 text-sm text-white/80">
+              {data.flagged.length > 0 ? `${data.flagged.length} leads need attention before they leak revenue.` : "No revenue leaks right now. Nice work."}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
             {me.role === "setter" && (
-              <Link to="/activity" className="btn-secondary">
-                ✎ Log today's dials
+              <Link to="/activity" className="btn border border-white/30 bg-white/10 text-white hover:bg-white/20">
+                Log today's dials
               </Link>
             )}
-            <button className="btn-primary" onClick={() => setAdding(true)}>
+            <button className="btn bg-white text-harbour-800 shadow-sm hover:bg-white/90" onClick={() => setAdding(true)}>
               + Add lead
             </button>
-          </>
-        }
-      />
+          </div>
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {[
+            ["Meetings today", data.meetings_today.length],
+            ["Not contacted yet", data.uncontacted.length],
+            ["Follow-ups due", data.follow_ups_due.length],
+            ["Revenue leaks", data.flagged.length],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-xl bg-white/10 px-4 py-3 ring-1 ring-white/15 backdrop-blur-sm">
+              <div className="text-xs text-white/75">{label}</div>
+              <div className="text-2xl font-semibold tabular-nums">{value}</div>
+            </div>
+          ))}
+        </div>
+      </section>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="flex flex-col gap-6">
         <Block title="Meetings today" count={data.meetings_today.length}>
           {data.meetings_today.length === 0 ? (
             <Empty>No meetings today.</Empty>
@@ -48,23 +69,6 @@ export default function MyDayPage() {
                 <span className="text-xs text-slate-500">with {lead.closer_name ?? "no closer"}</span>
               </Row>
             ))
-          )}
-        </Block>
-
-        <Block title="Revenue leaks" count={data.flagged.length} danger>
-          {data.flagged.length === 0 ? (
-            <Empty>Nothing leaking. Nice.</Empty>
-          ) : (
-            data.flagged.slice(0, 12).map((l) => (
-              <Row key={l.id} lead={l} onOpen={openLead}>
-                <FlagPills flags={l.flags} />
-              </Row>
-            ))
-          )}
-          {data.flagged.length > 12 && (
-            <Link to="/leads?flagged=1" className="block py-2 text-center text-sm font-medium text-red-700">
-              See all {data.flagged.length}
-            </Link>
           )}
         </Block>
 
@@ -96,6 +100,26 @@ export default function MyDayPage() {
             ))
           )}
         </Block>
+        </div>
+        <div className="flex flex-col gap-6">
+        <Block title="Revenue leaks" count={data.flagged.length} danger>
+          {data.flagged.length === 0 ? (
+            <Empty>Nothing leaking. Nice.</Empty>
+          ) : (
+            data.flagged.slice(0, 12).map((l) => (
+              <Row key={l.id} lead={l} onOpen={openLead}>
+                <FlagPills flags={l.flags} />
+              </Row>
+            ))
+          )}
+          {data.flagged.length > 12 && (
+            <Link to="/leads?flagged=1" className="block py-2 text-center text-sm font-medium text-red-700">
+              See all {data.flagged.length}
+            </Link>
+          )}
+        </Block>
+
+        </div>
       </div>
       <QuickAdd open={adding} onClose={() => setAdding(false)} onCreated={openLead} />
     </>

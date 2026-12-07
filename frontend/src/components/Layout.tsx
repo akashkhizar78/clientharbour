@@ -2,20 +2,26 @@ import { useQueryClient } from "@tanstack/react-query";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { useMe, useSettings } from "../api/hooks";
-import { ROLE_LABELS } from "../lib/format";
+import { initials, ROLE_LABELS } from "../lib/format";
 import Icon from "./Icon";
 
-type Item = { to: string; label: string; icon: string; roles?: string[]; mobile?: boolean };
+type Item = { to: string; label: string; icon: string; roles?: string[]; mobile?: boolean; group: "work" | "insight" | "admin" };
 
 const NAV: Item[] = [
-  { to: "/", label: "My Day", icon: "sun", mobile: true },
-  { to: "/board", label: "Board", icon: "board", mobile: true },
-  { to: "/leads", label: "Lead Log", icon: "list", mobile: true },
-  { to: "/dashboard", label: "Dashboard", icon: "chart", mobile: true },
-  { to: "/forecast", label: "Forecast", icon: "trend" },
-  { to: "/activity", label: "Daily Activity", icon: "pencil", mobile: true },
-  { to: "/import", label: "Import", icon: "upload" },
-  { to: "/settings", label: "Settings", icon: "gear", roles: ["admin", "manager"] },
+  { to: "/", label: "My Day", icon: "sun", mobile: true, group: "work" },
+  { to: "/board", label: "Board", icon: "board", mobile: true, group: "work" },
+  { to: "/leads", label: "Lead Log", icon: "list", mobile: true, group: "work" },
+  { to: "/activity", label: "Daily Activity", icon: "pencil", mobile: true, group: "work" },
+  { to: "/dashboard", label: "Dashboard", icon: "chart", mobile: true, group: "insight" },
+  { to: "/forecast", label: "Forecast", icon: "trend", group: "insight" },
+  { to: "/import", label: "Import", icon: "upload", group: "admin" },
+  { to: "/settings", label: "Settings", icon: "gear", roles: ["admin", "manager"], group: "admin" },
+];
+
+const GROUPS: { key: Item["group"]; label: string }[] = [
+  { key: "work", label: "Work" },
+  { key: "insight", label: "Insights" },
+  { key: "admin", label: "Manage" },
 ];
 
 export default function Layout() {
@@ -34,40 +40,59 @@ export default function Layout() {
   return (
     <div className="flex min-h-dvh">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
-        <div className="flex items-center gap-2 px-4 py-4">
-          <img src="/favicon.svg" alt="" className="h-8 w-8" />
+      <aside className="sidebar sticky top-0 hidden h-dvh w-60 shrink-0 flex-col text-side-fg md:flex">
+        <div className="flex items-center gap-2.5 px-5 pb-6 pt-5">
+          <img src="/favicon.svg" alt="" className="h-9 w-9 rounded-lg ring-1 ring-white/10" />
           <div className="leading-tight">
-            <div className="font-semibold">ClientHarbour</div>
-            {settings?.company_name && settings.company_name !== "ClientHarbour" && (
-              <div className="text-xs text-slate-500">{settings.company_name}</div>
-            )}
+            <div className="font-semibold tracking-tight text-white">ClientHarbour</div>
+            <div className="text-xs text-side-muted">{settings && settings.company_name !== "ClientHarbour" ? settings.company_name : "Sales tracker"}</div>
           </div>
         </div>
-        <nav className="flex flex-1 flex-col gap-0.5 px-2">
-          {items.map((i) => (
-            <NavLink
-              key={i.to}
-              to={i.to}
-              end={i.to === "/"}
-              className={({ isActive }) =>
-                `flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm ${
-                  isActive ? "bg-harbour-50 font-medium text-harbour-800" : "text-slate-600 hover:bg-slate-50"
-                }`
-              }
-            >
-              <Icon name={i.icon} />
-              {i.label}
-            </NavLink>
-          ))}
+        <nav className="flex flex-1 flex-col gap-5 overflow-y-auto px-3">
+          {GROUPS.map((g) => {
+            const groupItems = items.filter((i) => i.group === g.key);
+            if (!groupItems.length) return null;
+            return (
+              <div key={g.key}>
+                <div className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-side-muted">{g.label}</div>
+                <div className="flex flex-col gap-0.5">
+                  {groupItems.map((i) => (
+                    <NavLink
+                      key={i.to}
+                      to={i.to}
+                      end={i.to === "/"}
+                      className={({ isActive }) =>
+                        `relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm transition ${
+                          isActive ? "bg-side-active font-medium text-white" : "text-side-fg/80 hover:bg-white/5 hover:text-white"
+                        }`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {isActive && <span className="absolute inset-y-2 left-0 w-1 rounded-r bg-side-active-fg" />}
+                          <Icon name={i.icon} className={`h-[18px] w-[18px] ${isActive ? "text-side-active-fg" : ""}`} />
+                          {i.label}
+                        </>
+                      )}
+                    </NavLink>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </nav>
         {me && (
-          <div className="border-t border-slate-200 p-3">
-            <NavLink to="/account" className="block rounded-lg px-2 py-1.5 hover:bg-slate-50">
-              <div className="truncate text-sm font-medium">{me.full_name}</div>
-              <div className="text-xs text-slate-500">{ROLE_LABELS[me.role]}</div>
+          <div className="m-3 rounded-xl bg-white/5 p-2.5">
+            <NavLink to="/account" className="flex items-center gap-2.5 rounded-lg p-1 hover:bg-white/5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-side-active text-sm font-semibold text-side-active-fg">
+                {initials(me.full_name)}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium text-white">{me.full_name}</span>
+                <span className="block text-xs text-side-muted">{ROLE_LABELS[me.role]}</span>
+              </span>
             </NavLink>
-            <button className="btn-ghost mt-1 w-full justify-start" onClick={logout}>
+            <button className="mt-1.5 flex min-h-9 w-full items-center rounded-lg px-2 text-sm text-side-muted hover:bg-white/5 hover:text-white" onClick={logout}>
               Sign out
             </button>
           </div>
@@ -76,31 +101,31 @@ export default function Layout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur md:hidden">
+        <header className="sidebar sticky top-0 z-30 flex items-center justify-between px-4 py-2 text-side-fg md:hidden">
           <div className="flex items-center gap-2">
-            <img src="/favicon.svg" alt="" className="h-7 w-7" />
-            <span className="font-semibold">ClientHarbour</span>
+            <img src="/favicon.svg" alt="" className="h-7 w-7 rounded-md" />
+            <span className="font-semibold text-white">ClientHarbour</span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center">
             {items
               .filter((i) => !i.mobile)
               .map((i) => (
-                <NavLink key={i.to} to={i.to} className="btn-ghost px-2" title={i.label} aria-label={i.label}>
+                <NavLink key={i.to} to={i.to} className={({ isActive }) => `rounded-lg p-2.5 ${isActive ? "text-side-active-fg" : "text-side-fg/80"}`} title={i.label} aria-label={i.label}>
                   <Icon name={i.icon} className="h-5 w-5" />
                 </NavLink>
               ))}
-            <NavLink to="/account" className="btn-ghost px-2" aria-label="Account" title="Account">
+            <NavLink to="/account" className={({ isActive }) => `rounded-lg p-2.5 ${isActive ? "text-side-active-fg" : "text-side-fg/80"}`} aria-label="Account" title="Account">
               <Icon name="user" className="h-5 w-5" />
             </NavLink>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1500px] flex-1 px-3 pb-24 pt-4 sm:px-5 md:pb-8">
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-3 pb-24 pt-5 sm:px-6 md:pb-10 md:pt-7 lg:px-8">
           <Outlet />
         </main>
 
         {/* Mobile bottom nav */}
-        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
           {items
             .filter((i) => i.mobile)
             .map((i) => (
@@ -109,9 +134,7 @@ export default function Layout() {
                 to={i.to}
                 end={i.to === "/"}
                 className={({ isActive }) =>
-                  `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${
-                    isActive ? "font-medium text-harbour-800" : "text-slate-500"
-                  }`
+                  `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${isActive ? "font-semibold text-harbour-700" : "text-slate-500"}`
                 }
               >
                 <Icon name={i.icon} className="h-5 w-5" />

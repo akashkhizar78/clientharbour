@@ -44,6 +44,7 @@ ClientHarbour is a free, open-source alternative you run yourself:
 | **Daily activity** | Setters log dials/DMs and conversations in about 10 seconds a day. |
 | **Import** | Bring leads in from CSV or Excel, with column matching, a preview and duplicate detection. |
 | **Roles** | Admin, Manager, Setter, Closer. Reps only ever see their own leads and commissions. |
+| **Themes** | Four colour themes based on popular open-source palettes: Harbour (default), Nord, Catppuccin and Rosé Pine. Admins set the team default, and each person can pick their own. |
 | **AI assist (optional)** | Paste call notes and get suggested fields and a next step. A weekly insight explains what changed. Runs locally with Ollama, or through the Claude API. |
 
 <table>
@@ -52,6 +53,8 @@ ClientHarbour is a free, open-source alternative you run yourself:
 <td width="50%"><img src="docs/screenshots/forecast.png" alt="Forecast" /><br/><img src="docs/screenshots/lead-drawer.png" alt="Lead drawer" /></td>
 </tr>
 </table>
+
+<p align="center"><img src="docs/screenshots/themes.png" alt="The four colour themes" width="100%" /></p>
 
 <p align="center">
 <img src="docs/screenshots/mobile-my-day.png" width="24%" alt="My Day on mobile" />
@@ -110,7 +113,7 @@ Reps write to **lead cards**, **meetings** (one row per booking, so reschedules 
 ## Tech stack
 
 **Backend:** Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic 2, argon2-cffi
-**Frontend:** React 18, TypeScript, Vite, Tailwind CSS 4, TanStack Query, dnd-kit, Recharts
+**Frontend:** React 18, TypeScript, Vite, Tailwind CSS 4 (CSS-variable themes), TanStack Query, dnd-kit, Recharts
 **Infra:** PostgreSQL 16, Caddy 2, Docker Compose, GitHub Actions, Dependabot
 
 ## Development
@@ -140,6 +143,10 @@ Building with an AI coding assistant? Start with [CLAUDE.md](CLAUDE.md). It hold
 - Google Calendar sync for meetings
 - Webhook intake for new leads (forms, ads)
 - Multi-currency deals
+
+## Credits
+
+Colour themes are adapted from [Nord](https://github.com/nordtheme/nord), [Catppuccin](https://github.com/catppuccin/palette) and [Rosé Pine](https://github.com/rose-pine/rose-pine-palette), all MIT licensed. Chart colours in every theme are checked for colour-blind separation.
 
 ## License
 

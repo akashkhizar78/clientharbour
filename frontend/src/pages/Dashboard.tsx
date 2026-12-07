@@ -8,10 +8,8 @@ import DateRange, { defaultRange, type Range } from "../components/DateRange";
 import Filters, { useLeadFilterState } from "../components/Filters";
 import { errorToast, PageHeader, Section, Spinner, Stat, toast } from "../components/ui";
 import { money, num, pct } from "../lib/format";
+import { useChartColors } from "../lib/theme";
 
-// Validated categorical pair (CVD-safe); see docs/ARCHITECTURE.md "Charts".
-const SERIES_1 = "#257de0";
-const SERIES_2 = "#f47230";
 
 export default function DashboardPage() {
   const { data: settings } = useSettings();
@@ -20,6 +18,7 @@ export default function DashboardPage() {
   const [filters, setFilters] = useLeadFilterState();
   const { data, isLoading, isFetching } = useDashboard({ ...range, rep_id: filters.rep_id, source: filters.source });
   const privileged = me?.role === "admin" || me?.role === "manager";
+  const { c1: SERIES_1, c2: SERIES_2 } = useChartColors();
 
   if (!settings || isLoading || !data) return <Spinner />;
   const s = data.setters.total;
@@ -30,32 +29,33 @@ export default function DashboardPage() {
   return (
     <div className={isFetching ? "opacity-80 transition" : ""}>
       <PageHeader title="Dashboard" subtitle={privileged ? "Whole team, unless you pick a rep" : "Your numbers"} />
-      <div className="mb-2 flex flex-wrap items-start gap-2">
+      <div className="card mb-5 flex flex-wrap items-center gap-2 p-3">
         <DateRange value={range} onChange={setRange} />
+        <span className="hidden h-6 w-px bg-slate-200 md:block" />
+        <Filters value={filters} onChange={setFilters} showFlagged={false} showSearch={false} className="" />
       </div>
-      <Filters value={filters} onChange={setFilters} showFlagged={false} />
 
       <Leaks d={data} lagLimit={settings.booking_lag_days} agingDays={settings.aging_days} depositDays={settings.deposit_unpaid_days} />
 
       <Section title="Money">
         <GoalBar d={data} privileged={privileged} month={range.date_to.slice(0, 7)} />
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          <Stat label="Revenue generated" value={money(m.revenue_generated)} sub={`${m.total_sales} sales`} />
-          <Stat label="Cash collected" value={money(m.cash_collected)} />
-          <Stat label="Deposits" value={money(m.deposits_total)} sub={`${m.deposits_count} deposits`} />
-          <Stat label="Deposit → paid in full" value={pct(m.deposit_to_pif_rate)} sub={`avg ${num(m.avg_days_to_collect, 1)} days to collect`} />
-          <Stat label="Refunds / clawbacks" value={money(m.refunds_total)} />
-          <Stat label="Net revenue" value={money(m.net_revenue)} />
+          <Stat label="Revenue generated" value={money(m.revenue_generated)} sub={`${m.total_sales} sales`} icon="coins" />
+          <Stat label="Cash collected" value={money(m.cash_collected)} icon="coins" />
+          <Stat label="Deposits" value={money(m.deposits_total)} sub={`${m.deposits_count} deposits`} icon="file" />
+          <Stat label="Deposit → paid in full" value={pct(m.deposit_to_pif_rate)} sub={`avg ${num(m.avg_days_to_collect, 1)} days to collect`} icon="clock" />
+          <Stat label="Refunds / clawbacks" value={money(m.refunds_total)} icon="trend" />
+          <Stat label="Net revenue" value={money(m.net_revenue)} icon="target" />
         </div>
         <div className="card mt-3 p-3">
           <div className="mb-1 text-sm font-medium">Revenue and cash collected</div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.trend} barGap={2} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="#eef2f6" />
+                <CartesianGrid vertical={false} stroke="#e2e8f0" strokeOpacity={0.6} />
                 <XAxis dataKey="period" tickLine={false} axisLine={{ stroke: "#e2e8f0" }} tick={{ fontSize: 11, fill: "#64748b" }} tickFormatter={shortPeriod} minTickGap={16} />
                 <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#64748b" }} tickFormatter={(v: number) => money(v, { compact: true })} width={64} />
-                <Tooltip formatter={(v) => money(Number(v))} labelFormatter={(l) => shortPeriod(String(l))} cursor={{ fill: "#f1f5f9" }} />
+                <Tooltip formatter={(v) => money(Number(v))} labelFormatter={(l) => shortPeriod(String(l))} cursor={{ fill: "rgb(148 163 184 / 0.12)" }} />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} formatter={(v) => <span style={{ color: "#334155" }}>{v}</span>} />
                 <Bar dataKey="revenue" name="Revenue (sales)" fill={SERIES_1} radius={[4, 4, 0, 0]} maxBarSize={22} />
                 <Bar dataKey="cash" name="Cash collected" fill={SERIES_2} radius={[4, 4, 0, 0]} maxBarSize={22} />
@@ -67,8 +67,8 @@ export default function DashboardPage() {
 
       <Section title="Setters">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-          <Stat label="Dials / DMs" value={num(s.dials)} />
-          <Stat label="Conversations" value={num(s.conversations)} />
+          <Stat label="Dials / DMs" value={num(s.dials)} icon="phone" />
+          <Stat label="Conversations" value={num(s.conversations)} icon="chat" />
           <Stat label="Conv. → booked" value={pct(s.conversation_to_booked)} sub={`${s.booked} booked`} />
           <Stat label="Speed to lead" value={s.speed_to_lead_minutes === null ? "n/a" : `${num(s.speed_to_lead_minutes)} min`} />
           <Stat label="Booking lag" value={s.booking_lag_days === null ? "n/a" : `${num(s.booking_lag_days, 1)} d`} danger={lagLeak} sub={lagLeak ? `over ${settings.booking_lag_days} days` : undefined} />
@@ -99,7 +99,7 @@ export default function DashboardPage() {
 
       <Section title="Closers">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-          <Stat label="Calls taken" value={c.calls_taken} />
+          <Stat label="Calls taken" value={c.calls_taken} icon="phone" />
           <Stat label="Offer rate" value={pct(c.offer_rate)} sub={`${c.offers_made} offers`} />
           <Stat label="Close rate" value={pct(c.close_rate)} sub="sales / calls taken" />
           <Stat label="Close rate on offers" value={pct(c.close_rate_on_offers)} />
@@ -136,7 +136,7 @@ export default function DashboardPage() {
                   <BarChart data={data.loss_reasons} layout="vertical" margin={{ top: 0, right: 28, left: 0, bottom: 0 }} barCategoryGap={4}>
                     <XAxis type="number" hide allowDecimals={false} />
                     <YAxis type="category" dataKey="reason" width={110} tickLine={false} axisLine={false} tick={{ fontSize: 12, fill: "#334155" }} />
-                    <Tooltip formatter={(v) => [`${v} leads`, "Lost"]} cursor={{ fill: "#f1f5f9" }} />
+                    <Tooltip formatter={(v) => [`${v} leads`, "Lost"]} cursor={{ fill: "rgb(148 163 184 / 0.12)" }} />
                     <Bar dataKey="count" fill={SERIES_1} radius={[0, 4, 4, 0]} maxBarSize={20} label={{ position: "right", fontSize: 11, fill: "#334155" }} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -253,7 +253,7 @@ function Table<T>({ rows, cols }: { rows: T[]; cols: [string, (r: T) => ReactNod
     <div className="card scroll-thin mt-3 overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+          <tr className="border-b border-slate-200 bg-harbour-50/60 text-xs text-slate-600">
             {cols.map(([h], i) => (
               <th key={h} className={`whitespace-nowrap px-3 py-2 font-medium ${i === 0 ? "text-left" : "text-right"}`}>
                 {h}

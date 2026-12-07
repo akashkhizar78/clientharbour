@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Flags, Lead } from "../api/types";
+import Icon from "./Icon";
 
 /* ---------------------------------------------------------------- toast */
 
@@ -74,7 +75,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl ${
+        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-xl sm:rounded-2xl ${
           wide ? "sm:max-w-2xl" : "sm:max-w-md"
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -105,7 +106,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900 md:text-2xl">{title}</h1>
         {subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -118,18 +119,25 @@ export function Stat({
   value,
   sub,
   danger,
+  icon,
 }: {
   label: string;
   value: ReactNode;
   sub?: ReactNode;
   danger?: boolean;
+  icon?: string;
 }) {
   return (
-    <div className={`card p-3.5 ${danger ? "border-red-200 bg-red-50" : ""}`}>
-      <div className={`text-xs font-medium ${danger ? "text-red-700" : "text-slate-500"}`}>{label}</div>
-      <div className={`mt-1 text-xl font-semibold tabular-nums ${danger ? "text-red-700" : "text-slate-900"}`}>
-        {value}
+    <div className={`card relative overflow-hidden p-3.5 ${danger ? "!border-red-200 !bg-red-50" : ""}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className={`text-xs font-medium ${danger ? "text-red-700" : "text-slate-500"}`}>{label}</div>
+        {icon && (
+          <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${danger ? "bg-red-100 text-red-700" : "bg-harbour-50 text-harbour-700"}`}>
+            <Icon name={icon} className="h-4 w-4" />
+          </span>
+        )}
       </div>
+      <div className={`mt-1 text-xl font-semibold tabular-nums ${danger ? "text-red-700" : "text-slate-900"}`}>{value}</div>
       {sub && <div className={`mt-0.5 text-xs ${danger ? "text-red-600" : "text-slate-500"}`}>{sub}</div>}
     </div>
   );

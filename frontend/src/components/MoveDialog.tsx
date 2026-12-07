@@ -106,7 +106,7 @@ function MoveForm({
                   type="button"
                   key={r}
                   onClick={() => setReason(r)}
-                  className={`btn border ${reason === r ? "border-harbour-700 bg-harbour-50 text-harbour-800" : "border-slate-300 bg-white"}`}
+                  className={`btn border ${reason === r ? "border-harbour-700 bg-harbour-50 text-harbour-800" : "border-slate-300 bg-surface"}`}
                 >
                   {r}
                 </button>

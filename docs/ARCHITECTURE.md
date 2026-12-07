@@ -97,7 +97,8 @@ Every lead query goes through `scope_leads()`, which limits setters and closers 
 - **Server state:** TanStack Query. Every lead write returns the full updated lead, which is written into the cache, and dependent views (board, dashboard, forecast, My Day) are invalidated.
 - **Routing:** React Router. Filters are kept in the URL so views can be bookmarked.
 - **Drag and drop:** dnd-kit, with pointer, touch (long-press so scrolling still works) and keyboard sensors.
-- **Charts:** Recharts, with a colour-blind-safe pair (`#257de0`, `#f47230`) validated for CVD separation. Red is reserved for leak warnings.
+- **Themes:** every colour is a CSS variable set per theme in `src/index.css` (Harbour, Nord, Catppuccin, Rosé Pine) and exposed to Tailwind as semantic names (`harbour-*`, `app`, `surface`). Switching theme is one `data-theme` attribute on `<html>`; no component changes. The admin picks the team default and each person can override it on their device.
+- **Charts:** Recharts. Each theme has its own chart pair, validated for colour-blind separation (CVD ΔE) and chroma. Red is reserved for leak warnings in every theme.
 - **No external requests:** system fonts and inline SVG icons, so the strict CSP (`default-src 'self'`) holds and nothing leaks to third parties.
 
 ## Testing

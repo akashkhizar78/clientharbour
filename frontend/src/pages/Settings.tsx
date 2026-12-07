@@ -5,19 +5,21 @@ import { api } from "../api/client";
 import { useAIStatus, useMe, useSettings } from "../api/hooks";
 import type { AppSettings, AuditRow, CustomFieldDef, Goal, Role, User } from "../api/types";
 import { STATUSES } from "../api/types";
+import Icon from "../components/Icon";
 import { errorToast, Field, Modal, PageHeader, Spinner, toast } from "../components/ui";
+import { THEMES } from "../lib/theme";
 import { dateTime, money, ROLE_LABELS } from "../lib/format";
 
 type Tab = "general" | "lists" | "thresholds" | "team" | "goals" | "fields" | "ai" | "audit";
-const TABS: [Tab, string][] = [
-  ["general", "General"],
-  ["lists", "Lists & labels"],
-  ["thresholds", "Red flags & forecast"],
-  ["team", "Team"],
-  ["goals", "Goals"],
-  ["fields", "Custom fields"],
-  ["ai", "AI"],
-  ["audit", "Audit log"],
+const TABS: [Tab, string, string][] = [
+  ["general", "General", "gear"],
+  ["team", "Team", "users"],
+  ["goals", "Goals", "target"],
+  ["lists", "Lists & labels", "list"],
+  ["thresholds", "Red flags & forecast", "alert"],
+  ["fields", "Custom fields", "pencil"],
+  ["ai", "AI", "sparkle"],
+  ["audit", "Audit log", "shield"],
 ];
 
 export default function SettingsPage() {
@@ -32,22 +34,31 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" subtitle={isAdmin ? "Shape ClientHarbour to how your team sells" : "Managers can set monthly goals"} />
-      <nav className="scroll-thin mb-5 flex gap-1 overflow-x-auto border-b border-slate-200">
-        {tabs.map(([t, label]) => (
-          <button key={t} onClick={() => setTab(t)} className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm ${tab === t ? "border-harbour-700 font-medium text-harbour-800" : "border-transparent text-slate-500"}`}>
-            {label}
-          </button>
-        ))}
-      </nav>
-      <div className="max-w-3xl">
-        {tab === "general" && <General s={settings} />}
-        {tab === "lists" && <Lists s={settings} />}
-        {tab === "thresholds" && <Thresholds s={settings} />}
-        {tab === "team" && <Team me={me} />}
-        {tab === "goals" && <Goals />}
-        {tab === "fields" && <CustomFields s={settings} />}
-        {tab === "ai" && <AISettings s={settings} />}
-        {tab === "audit" && <Audit />}
+      <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
+        <nav className="scroll-thin -mx-3 flex gap-1 overflow-x-auto px-3 lg:sticky lg:top-6 lg:mx-0 lg:h-fit lg:flex-col lg:overflow-visible lg:px-0">
+          {tabs.map(([t, label, icon]) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`flex min-h-10 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg px-3 text-sm transition ${
+                tab === t ? "bg-surface font-medium text-harbour-800 shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:bg-surface/70"
+              }`}
+            >
+              <Icon name={icon} className={`h-4 w-4 ${tab === t ? "text-harbour-700" : "text-slate-400"}`} />
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className="min-w-0 max-w-4xl">
+          {tab === "general" && <General s={settings} />}
+          {tab === "lists" && <Lists s={settings} />}
+          {tab === "thresholds" && <Thresholds s={settings} />}
+          {tab === "team" && <Team me={me} />}
+          {tab === "goals" && <Goals />}
+          {tab === "fields" && <CustomFields s={settings} />}
+          {tab === "ai" && <AISettings s={settings} />}
+          {tab === "audit" && <Audit />}
+        </div>
       </div>
     </>
   );
@@ -68,15 +79,21 @@ function useSaveSettings() {
   };
 }
 
-function FormCard({ onSubmit, children }: { onSubmit: () => void; children: ReactNode }) {
+function FormCard({ onSubmit, children, title, hint }: { onSubmit: () => void; children: ReactNode; title?: string; hint?: string }) {
   return (
     <form
-      className="card flex flex-col gap-4 p-4"
+      className="card flex flex-col gap-4 p-5"
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
         onSubmit();
       }}
     >
+      {title && (
+        <div>
+          <h2 className="font-semibold">{title}</h2>
+          {hint && <p className="text-sm text-slate-500">{hint}</p>}
+        </div>
+      )}
       {children}
       <button className="btn-primary self-end">Save</button>
     </form>
@@ -86,6 +103,7 @@ function FormCard({ onSubmit, children }: { onSubmit: () => void; children: Reac
 function General({ s }: { s: AppSettings }) {
   const save = useSaveSettings();
   const [v, setV] = useState({
+    theme: s.theme,
     company_name: s.company_name,
     currency: s.currency,
     commission_base: s.commission_base,
@@ -93,7 +111,27 @@ function General({ s }: { s: AppSettings }) {
     default_closer_commission_pct: s.default_closer_commission_pct,
   });
   return (
-    <FormCard onSubmit={() => save({ ...v, currency: v.currency.toUpperCase() })}>
+    <FormCard title="General" hint="Company details, money and the default look for everyone" onSubmit={() => save({ ...v, currency: v.currency.toUpperCase() })}>
+      <div>
+        <div className="mb-2 text-xs font-medium text-slate-600">Default colour theme (each person can still pick their own under Your account)</div>
+        <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+          {THEMES.map((t) => (
+            <button
+              type="button"
+              key={t.key}
+              onClick={() => setV({ ...v, theme: t.key })}
+              className={`rounded-xl border p-2.5 text-left transition ${v.theme === t.key ? "border-harbour-600 ring-2 ring-harbour-100" : "border-slate-200 hover:border-slate-300"}`}
+            >
+              <div className="flex h-8 overflow-hidden rounded-md">
+                {t.swatches.map((c) => (
+                  <span key={c} className="flex-1" style={{ background: c }} />
+                ))}
+              </div>
+              <div className="mt-1.5 text-sm font-medium">{t.label}</div>
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Company name">
           <input value={v.company_name} maxLength={80} onChange={(e) => setV({ ...v, company_name: e.target.value })} />
@@ -126,7 +164,7 @@ function Lists({ s }: { s: AppSettings }) {
   const [labels, setLabels] = useState(s.status_labels);
   const lines = (t: string) => [...new Set(t.split("\n").map((x) => x.trim()).filter(Boolean))];
   return (
-    <FormCard onSubmit={() => save({ sources: lines(sources), loss_reasons: lines(reasons), status_labels: labels })}>
+    <FormCard title="Lists & labels" hint="What reps pick from on every lead card" onSubmit={() => save({ sources: lines(sources), loss_reasons: lines(reasons), status_labels: labels })}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Lead sources (one per line)">
           <textarea rows={8} value={sources} onChange={(e) => setSources(e.target.value)} />
@@ -166,8 +204,8 @@ function Thresholds({ s }: { s: AppSettings }) {
   ] as const;
   const [v, setV] = useState<Record<string, number>>(Object.fromEntries(keys.map(([k]) => [k, s[k]])));
   return (
-    <FormCard onSubmit={() => save(v as Partial<AppSettings>)}>
-      <div className="grid gap-3 sm:grid-cols-2">
+    <FormCard title="Red flags & forecast" hint="When leads turn red, and the rates the forecast uses until it has enough history" onSubmit={() => save(v as Partial<AppSettings>)}>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {keys.map(([k, label, step]) => (
           <Field key={k} label={label}>
             <input type="number" step={step} min="0" value={v[k]} onChange={(e) => setV({ ...v, [k]: Number(e.target.value) })} />
@@ -286,6 +324,8 @@ function Goals() {
   return (
     <>
       <FormCard
+        title="Monthly revenue goal"
+        hint="Drives Goal Completion on the dashboard and forecast"
         onSubmit={async () => {
           try {
             await api("/goals", { method: "PUT", body: { month, amount: Number(amount) } });
@@ -324,7 +364,7 @@ function CustomFields({ s }: { s: AppSettings }) {
   const [fields, setFields] = useState<CustomFieldDef[]>(s.custom_fields);
   const update = (i: number, patch: Partial<CustomFieldDef>) => setFields(fields.map((f, j) => (j === i ? { ...f, ...patch } : f)));
   return (
-    <FormCard onSubmit={() => save({ custom_fields: fields })}>
+    <FormCard title="Custom fields" onSubmit={() => save({ custom_fields: fields })}>
       <p className="text-sm text-slate-600">Add your own fields to every lead card, like Budget, Industry or Package. They show up in the lead drawer.</p>
       {fields.map((f, i) => (
         <div key={i} className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2 sm:grid-cols-[1fr_1fr_auto_auto]">
@@ -363,7 +403,7 @@ function AISettings({ s }: { s: AppSettings }) {
   const { data: status } = useAIStatus();
   const [provider, setProvider] = useState(s.ai_provider ?? "off");
   return (
-    <FormCard onSubmit={() => save({ ai_provider: provider })}>
+    <FormCard title="AI assist" hint="Off by default. Choose where the model runs." onSubmit={() => save({ ai_provider: provider })}>
       <Field label="AI provider">
         <select value={provider} onChange={(e) => setProvider(e.target.value as "off" | "ollama" | "anthropic")}>
           <option value="off">Off (default)</option>

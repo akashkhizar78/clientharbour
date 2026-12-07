@@ -120,6 +120,8 @@ All formulas are defined in `docs/METRICS.md` and implemented in `backend/app/se
 - Times: store naive UTC datetimes. The API accepts ISO 8601 (with or without offset) and converts to UTC. The frontend displays local time.
 - TypeScript: `strict` on, no `any` unless commented why. API types live in `src/api/types.ts` and mirror `schemas.py`.
 - UI: mobile first, minimum tap target 40px, every form usable with one thumb. Red (`text-red-600` / `bg-red-50`) is reserved for leak warnings.
+- Colours come from themes. Use the semantic Tailwind colours (`harbour-50..900` for the accent, `bg-app`, `bg-surface`, `sidebar`, `hero`), never hard-coded hex in components. Themes (Harbour, Nord, Catppuccin, Rose Pine) live in `frontend/src/index.css` as CSS variables; charts read `--chart-1` / `--chart-2` through `useChartColors()`. A new theme must pass the colour-blind check for its chart pair.
+- Desktop: use the width. Forms that sit next to data go in a two-column grid (`lg:grid-cols-[400px_1fr]`), not a narrow card on an empty page.
 - No em dashes or en dashes in UI copy or docs.
 
 ## 8. Commands

@@ -6,6 +6,7 @@ import { LeadDrawerProvider } from "./components/drawer";
 import Layout from "./components/Layout";
 import { Spinner, Toaster } from "./components/ui";
 import { setCurrency } from "./lib/format";
+import { applyTheme, storedTheme } from "./lib/theme";
 import Account from "./pages/Account";
 import ActivityPage from "./pages/Activity";
 import Board from "./pages/Board";
@@ -38,7 +39,9 @@ function RequireAuth({ children }: { children: ReactNode }) {
   }, [qc, nav]);
 
   useEffect(() => {
-    if (settings) setCurrency(settings.currency);
+    if (!settings) return;
+    setCurrency(settings.currency);
+    if (!storedTheme()) applyTheme(settings.theme ?? "harbour");
   }, [settings]);
 
   if (isLoading) return <Spinner />;

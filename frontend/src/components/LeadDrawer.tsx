@@ -41,7 +41,7 @@ export default function LeadDrawer({ id, onClose }: { id: number | null; onClose
   return (
     <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/30" onClick={onClose}>
       <aside
-        className="flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl"
+        className="flex h-full w-full max-w-2xl flex-col bg-surface shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         aria-label="Lead details"
       >
@@ -371,7 +371,7 @@ function Details({
       )}
 
       {dirty && (
-        <div className="sticky bottom-0 -mx-4 flex justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:-mx-5 sm:px-5">
+        <div className="sticky bottom-0 -mx-4 flex justify-end gap-2 border-t border-slate-200 bg-surface px-4 py-3 sm:-mx-5 sm:px-5">
           <button type="button" className="btn-secondary" onClick={() => setDraft(original)}>
             Discard
           </button>

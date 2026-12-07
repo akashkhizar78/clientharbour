@@ -63,7 +63,7 @@ export default function Board() {
           </button>
         }
       />
-      <Filters value={filters} onChange={setFilters} />
+      <Filters value={filters} onChange={setFilters} className="mb-4" />
       {isLoading ? (
         <Spinner />
       ) : (
@@ -104,7 +104,7 @@ function Column({ status, label, leads, onOpen }: { status: Status; label: strin
   return (
     <div
       ref={setNodeRef}
-      className={`flex w-[78vw] max-w-72 shrink-0 snap-start flex-col rounded-xl bg-slate-100/80 sm:w-72 ${
+      className={`flex w-[78vw] max-w-72 shrink-0 snap-start flex-col rounded-xl bg-slate-500/[0.07] ring-1 ring-slate-900/5 sm:w-72 ${
         isOver ? "ring-2 ring-harbour-500" : ""
       }`}
     >
@@ -148,7 +148,7 @@ function Card({ lead, overlay }: { lead: Lead; overlay?: boolean }) {
   const m = lead.meeting;
   return (
     <article
-      className={`cursor-grab rounded-lg border bg-white p-2.5 text-left shadow-sm transition hover:shadow ${
+      className={`cursor-grab rounded-lg border bg-surface p-2.5 text-left shadow-sm transition hover:shadow ${
         flagged ? "border-red-300 ring-1 ring-red-200" : "border-slate-200"
       } ${overlay ? "rotate-2 shadow-lg" : ""}`}
     >

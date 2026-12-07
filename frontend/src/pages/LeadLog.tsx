@@ -104,8 +104,9 @@ export default function LeadLog() {
           </a>
         }
       />
-      <Filters value={filters} onChange={setFilters} />
-      <div className="-mt-2 mb-4 flex flex-wrap items-center gap-2">
+      <div className="card mb-4 flex flex-wrap items-center gap-2 p-3">
+      <Filters value={filters} onChange={setFilters} className="contents" />
+      <div className="contents">
         <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All statuses</option>
           {STATUSES.map((s) => (
@@ -120,6 +121,12 @@ export default function LeadLog() {
         <label className="flex items-center gap-1.5">
           to <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
         </label>
+        {(status || dateFrom || dateTo) && (
+          <button className="btn-ghost" onClick={() => { setStatus(""); setDateFrom(""); setDateTo(""); }}>
+            Clear
+          </button>
+        )}
+      </div>
       </div>
 
       {isLoading ? (
@@ -130,13 +137,13 @@ export default function LeadLog() {
         <div className="card scroll-thin overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs text-slate-500">
+              <tr className="border-b border-slate-200 bg-harbour-50/60 text-left text-xs text-slate-600">
                 {cols.map((c, i) => (
                   <th
                     key={c.key}
                     className={`cursor-pointer select-none whitespace-nowrap px-3 py-2.5 font-medium hover:text-slate-800 ${
                       c.align === "right" ? "text-right" : ""
-                    } ${i === 0 ? "sticky left-0 z-10 bg-slate-50" : ""}`}
+                    } ${i === 0 ? "sticky left-0 z-10 bg-harbour-50" : ""}`}
                     onClick={() => setSort((s) => ({ key: c.key, dir: s.key === c.key ? ((-s.dir) as 1 | -1) : 1 }))}
                     aria-sort={sort.key === c.key ? (sort.dir === 1 ? "ascending" : "descending") : "none"}
                   >
@@ -156,7 +163,7 @@ export default function LeadLog() {
                         key={c.key}
                         className={`whitespace-nowrap px-3 py-2 ${c.align === "right" ? "text-right tabular-nums" : ""} ${
                           danger ? "font-medium text-red-700" : ""
-                        } ${i === 0 ? "sticky left-0 bg-white" : ""}`}
+                        } ${i === 0 ? "sticky left-0 bg-surface" : ""}`}
                       >
                         {c.render ? c.render(l) : (c.value(l) ?? "")}
                       </td>

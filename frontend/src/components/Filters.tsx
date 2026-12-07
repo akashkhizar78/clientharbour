@@ -34,10 +34,14 @@ export default function Filters({
   value,
   onChange,
   showFlagged = true,
+  showSearch = true,
+  className = "mb-4",
 }: {
   value: LeadFilterState;
   onChange: (f: LeadFilterState) => void;
   showFlagged?: boolean;
+  showSearch?: boolean;
+  className?: string;
 }) {
   const { data: settings } = useSettings();
   const { data: users } = useUsers();
@@ -51,7 +55,8 @@ export default function Filters({
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
+    <div className={`flex flex-wrap items-center gap-2 ${className}`}>
+      {showSearch && (
       <input
         type="search"
         placeholder="Search name, company, email, phone"
@@ -59,6 +64,7 @@ export default function Filters({
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
+      )}
       {privileged && (
         <select
           aria-label="Rep"
@@ -85,7 +91,7 @@ export default function Filters({
         <button
           type="button"
           onClick={() => onChange({ ...value, flagged: !value.flagged })}
-          className={`btn border ${value.flagged ? "border-red-300 bg-red-50 text-red-700" : "border-slate-300 bg-white text-slate-600"}`}
+          className={`btn border ${value.flagged ? "border-red-300 bg-red-50 text-red-700" : "border-slate-300 bg-surface text-slate-600"}`}
         >
           ⚠ Leaks only
         </button>

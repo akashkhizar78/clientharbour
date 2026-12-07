@@ -118,6 +118,7 @@ export interface CustomFieldDef {
 
 export interface AppSettings {
   company_name: string;
+  theme: "harbour" | "nord" | "catppuccin" | "rosepine";
   currency: string;
   sources: string[];
   loss_reasons: string[];
