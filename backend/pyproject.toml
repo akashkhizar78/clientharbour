@@ -13,3 +13,4 @@ ignore = ["S101", "B008", "S311"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
