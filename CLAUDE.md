@@ -6,20 +6,20 @@ Guidelines for Claude (and any human contributor) working on **ClientHarbour**, 
 
 ClientHarbour replaces the spreadsheets that small sales teams use to track leads. A team runs it on its own server, so no lead data is sent to a third party.
 
-Core rule: **nothing is entered twice.** Reps fill in lead cards (on the Kanban board or in the lead drawer). Every metric, flag, commission and forecast is calculated from that card data, the meetings and payments attached to each lead, and the setters' daily activity numbers.
+Core rule: **nothing is entered twice.** Reps fill in lead cards (on the Pipeline board or in the lead drawer). Every metric, flag, commission and forecast is calculated from that card data, the meetings and payments attached to each lead, and the setters' daily activity numbers.
 
 Main screens:
 
 | Screen | Purpose |
 |---|---|
-| My Day | Per rep: meetings today, follow-ups due, red flags |
-| Board | Kanban of leads by status (main input) |
-| Lead Log | Filterable, sortable table of every lead |
+| Home | Profile snapshot: quota attainment, forecast, role KPIs vs last month, pipeline by stage, today's meetings, needs attention, at-risk deals, key deals, recent activity, leaderboard |
+| Pipeline | Drag-and-drop board of deals by deal stage (main input) |
+| Leads | Filterable, sortable list view of every lead |
 | Dashboard | Setter, closer and money metrics, filterable by rep, source and date range |
-| Forecast | End-of-month revenue and cash projection (best, expected, worst) |
-| Activity | Setter daily input: dials/DMs and conversations |
+| Forecast | End-of-month revenue and cash projection (Commit, Most likely, Best case) |
+| Activities | Setter daily input: calls/DMs and conversations |
 | Import | CSV/XLSX import with duplicate check |
-| Settings | Admin only: users, sources, loss reasons, thresholds, goals, AI |
+| Settings | Admin: users, lead sources, closed lost reasons, at-risk rules, quotas, theme, AI. Managers: quotas |
 
 ## 2. Tech stack (do not swap without discussion)
 
@@ -42,19 +42,19 @@ backend/
     timeutil.py        UTC helpers
     core/              security.py (hashing, sessions, CSRF), deps.py (auth + role guards),
                        ratelimit.py, audit.py
-    services/          Pure business logic: lead_calc.py, metrics.py, projection.py, leads.py,
+    services/          Pure business logic: lead_calc.py, metrics.py, projection.py, home.py, leads.py,
                        importer.py, ai.py, settings_store.py
     api/               Thin routers: auth, users, leads (+ meetings, payments, activities),
-                       insights (dashboard, forecast, my day, daily input, goals, AI), admin (settings, import, export)
+                       insights (home, dashboard, forecast, my day, daily input, quotas, AI), admin (settings, import, export)
     cli.py             create-admin, seed-demo
   alembic/             Migrations
-  tests/               pytest (auth/security, permissions, leads, metrics)
+  tests/               pytest (auth/security, permissions, leads, metrics, home and quotas)
 frontend/
   src/
     api/               client.ts (fetch + CSRF), hooks.ts (TanStack Query), types.ts
-    components/        Layout, LeadDrawer, MoveDialog, QuickAdd, Filters, DateRange, Icon, ui
+    components/        Layout, LeadDrawer, MoveDialog, QuickAdd, Filters, DateRange, Icon, drawer, ui
     pages/             One file per screen
-    lib/               Formatting helpers
+    lib/               format.ts, theme.ts (themes, legacy names, chart colours)
   deploy/Caddyfile     Static files, /api proxy, HTTPS, security headers
 docs/                  SETUP, METRICS, ARCHITECTURE, API, screenshots
 ```
@@ -72,7 +72,7 @@ Rules:
 - `Payment`: ledger rows per lead with `kind` (`deposit`, `payment`, `refund`), positive `amount`, `paid_on`. Cash Collected, Deposit Amount, Refunds, Date Paid In Full and Days to Collect are derived from this ledger, never stored.
 - `Activity`: timeline entries (`note`, `call`, `email`, `dm`, `status_change`, `ai`). Logging a `call`, `email`, `dm` or `note` updates `Lead.last_touch_at` automatically.
 - `SetterDaily`: one row per setter per day: dials/DMs sent, conversations.
-- `Goal`: monthly revenue goal (`month` as `YYYY-MM`).
+- `Goal`: monthly revenue quota (`month` as `YYYY-MM`). `user_id` NULL is the team quota, otherwise a rep's quota. Unique per month and user.
 - `AppSetting`: key/value JSON (sources, loss reasons, thresholds, currency, commission base, AI provider, projection defaults, custom field definitions).
 - `AuditLog`: who did what, when, from which IP.
 
@@ -90,7 +90,7 @@ Stage change rules (enforced in the backend, prompted in the UI):
 2. Sessions: random 32-byte token in an `HttpOnly`, `SameSite=Lax` cookie (`Secure` when `COOKIE_SECURE=true`). Only the SHA-256 hash is stored. Default lifetime 12 hours.
 3. CSRF: double submit. Login returns a CSRF token in a readable cookie; every non-GET request must send it in `X-CSRF-Token`. The server compares against the hash stored on the session.
 4. Rate limit login attempts per IP and per email (in-memory sliding window; document that a multi-instance deploy needs Redis).
-5. Authorization is checked in the backend on every request, never only in the UI. Setters and closers can only see and edit leads where they are the setter or closer, and only their own commissions. Admin manages users and settings. Manager sees everything and sets goals.
+5. Authorization is checked in the backend on every request, never only in the UI. Setters and closers can only see and edit leads where they are the setter or closer, and only their own commissions. Admin manages users and settings. Manager sees everything and sets quotas.
 6. Input validation with Pydantic on every endpoint. Use the ORM or bound parameters only; no string-built SQL.
 7. Security headers on every response: CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`. CORS limited to `FRONTEND_ORIGIN`.
 8. CSV export escapes cells that start with `=`, `+`, `-`, `@` (spreadsheet formula injection).
@@ -105,13 +105,37 @@ Stage change rules (enforced in the backend, prompted in the UI):
 ## 6. Metrics
 
 All formulas are defined in `docs/METRICS.md` and implemented in `backend/app/services/metrics.py`. Key definitions:
-- A **sale** is a lead in `won`. **Revenue Generated** = sum of `deal_value` of sales.
+- A **deal won** is a lead in `won` (Closed Won). **Closed won revenue** = sum of `deal_value` (Amount) of deals won.
 - **Calls Scheduled** = meetings scheduled in range. **Calls Taken** = meetings with status `show`.
-- **Show-Up Rate** = shows / (shows + no-shows + cancels). Rescheduled meetings are excluded because they are rebooked.
+- **Win rate** = deals won / calls taken. **Show-Up Rate** = shows / (shows + no-shows + cancels). Rescheduled meetings are excluded because they are rebooked.
 - **Declines** = leads with an offer made that ended `lost` (prospect turned the offer down).
 - **Earnings** per rep = (commission base minus refunds) × rep commission %. Commission base is Cash Collected by default (setting `commission_base`: `cash` or `deal_value`).
-- Red flags: booking lag over `booking_lag_days` (4), follow-up untouched for `aging_days` (7), deposit not paid in full after `deposit_unpaid_days` (14). All configurable.
+- At-risk rules: booking lag over `booking_lag_days` (4), follow-up not contacted for `aging_days` (7), deposit not paid in full after `deposit_unpaid_days` (14). All configurable.
 - Division by zero returns `null`, shown as "n/a" in the UI, never 0%.
+
+## 6b. Terminology (match HubSpot and Salesforce)
+
+Use the words people already know from mainstream CRMs, in UI copy, CSV headers and docs:
+
+| Use | Not |
+|---|---|
+| Home | My Day |
+| Pipeline (board of deals by deal stage) | Board, Kanban |
+| Leads (list view) | Lead Log |
+| Activities, Log activity | Daily activity, Log touch |
+| Deal stage | Status, column |
+| Closed Won / Closed Lost | Won / Lost |
+| Amount | Deal value, Total deal value |
+| Closed lost reason | Loss reason |
+| Lead source | Source |
+| Create date | Date created |
+| Last contacted | Last touch |
+| Quota, Quota attainment | Goal, Goal completion |
+| Win rate | Close rate |
+| Commit / Most likely / Best case | Worst / Expected / Best |
+| At-risk deals | Leaks, red flags |
+
+Setter/closer terms (speed to lead, booking lag, show-up rate, 1-call sale, DQ) stay: they are the standard language of that sales model. Internal keys (`won`, `lost`, `deal_value`, `/api/goals`) do not change.
 
 ## 7. Coding conventions
 
@@ -119,8 +143,8 @@ All formulas are defined in `docs/METRICS.md` and implemented in `backend/app/se
 - Money: `Decimal` in the DB (`Numeric(12, 2)`), converted to float only at the API edge.
 - Times: store naive UTC datetimes. The API accepts ISO 8601 (with or without offset) and converts to UTC. The frontend displays local time.
 - TypeScript: `strict` on, no `any` unless commented why. API types live in `src/api/types.ts` and mirror `schemas.py`.
-- UI: mobile first, minimum tap target 40px, every form usable with one thumb. Red (`text-red-600` / `bg-red-50`) is reserved for leak warnings.
-- Colours come from themes. Use the semantic Tailwind colours (`harbour-50..900` for the accent, `bg-app`, `bg-surface`, `sidebar`, `hero`), never hard-coded hex in components. Themes (Harbour, Nord, Catppuccin, Rose Pine) live in `frontend/src/index.css` as CSS variables; charts read `--chart-1` / `--chart-2` through `useChartColors()`. A new theme must pass the colour-blind check for its chart pair.
+- UI: mobile first, minimum tap target 40px, every form usable with one thumb. Red (`text-red-600` / `bg-red-50`) is reserved for at-risk warnings.
+- Colours come from themes. Use the semantic Tailwind colours (`harbour-50..900` for the accent, `bg-app`, `bg-surface`, `sidebar`, `hero`), never hard-coded hex in components. Themes (Ember default, Evergreen, Midnight, Aubergine, Nord, Rose Pine) live in `frontend/src/index.css` as CSS variables; charts read `--chart-1` / `--chart-2` through `useChartColors()`. A new theme must pass the colour-blind check for its chart pair.
 - Desktop: use the width. Forms that sit next to data go in a two-column grid (`lg:grid-cols-[400px_1fr]`), not a narrow card on an empty page.
 - No em dashes or en dashes in UI copy or docs.
 

@@ -45,12 +45,13 @@ Errors use FastAPI's format: `{"detail": "message"}`, or a list of field errors 
 | POST | `/api/meetings/{id}/reschedule` | owner or manager | Close as rescheduled (`by`: us/them) and book a new one |
 | POST | `/api/leads/{id}/payments` | owner or manager | Add deposit or payment (refunds: managers only) |
 | DELETE | `/api/payments/{id}` | admin, manager | Remove a payment |
-| POST | `/api/leads/{id}/activities` | owner or manager | Log call, DM, email or note (updates Last Touch) |
+| POST | `/api/leads/{id}/activities` | owner or manager | Log call, DM, email or note (updates Last contacted) |
 | GET, PUT | `/api/daily` | signed in | Setter daily dials and conversations |
 | GET | `/api/dashboard` | signed in | All metrics. `date_from`, `date_to`, `rep_id`, `source` |
 | GET | `/api/forecast` | signed in | End-of-month forecast. `rep_id`, `source` |
-| GET | `/api/my-day` | signed in | Today's meetings, uncontacted, follow-ups due, leaks. `tz_offset` in minutes |
-| GET, PUT | `/api/goals` | read: all, write: admin, manager | Monthly revenue goals |
+| GET | `/api/home` | signed in | Home snapshot: performance vs quota, forecast, KPIs vs last month, pipeline by stage, key deals, recent activity, leaderboard (managers). `tz_offset` in minutes |
+| GET | `/api/my-day` | signed in | Today's meetings, not contacted, follow-ups due, at-risk deals. `tz_offset` in minutes |
+| GET, PUT, DELETE | `/api/goals` | read: team + own (reps), all (managers); write: admin, manager | Monthly quotas. `user_id` omitted = team quota, otherwise that setter's or closer's quota |
 | GET, PATCH | `/api/settings` | read: all, write: admin | App settings |
 | POST | `/api/import?dry_run=true` | signed in | Preview or import a CSV/XLSX file (multipart `file`) |
 | GET | `/api/export/leads.csv` | signed in | CSV of the leads you can see |

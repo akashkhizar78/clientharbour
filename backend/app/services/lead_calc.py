@@ -97,7 +97,7 @@ def flags(lead: Lead, m: LeadMoney, cfg: dict, now: datetime | None = None) -> L
         last = lead.last_touch_at or lead.created_at
         if (now - last).days >= cfg["aging_days"]:
             f.aging = True
-            f.reasons.append(f"No touch in {cfg['aging_days']}+ days")
+            f.reasons.append(f"Not contacted in {cfg['aging_days']}+ days")
     if m.has_deposit and m.paid_in_full_on is None and lead.status != "lost":
         if (now.date() - m.first_deposit_on).days >= cfg["deposit_unpaid_days"]:
             f.deposit_unpaid = True

@@ -7,16 +7,16 @@ import type { AppSettings, AuditRow, CustomFieldDef, Goal, Role, User } from "..
 import { STATUSES } from "../api/types";
 import Icon from "../components/Icon";
 import { errorToast, Field, Modal, PageHeader, Spinner, toast } from "../components/ui";
-import { THEMES } from "../lib/theme";
+import { normalizeTheme, THEMES, type ThemeKey } from "../lib/theme";
 import { dateTime, money, ROLE_LABELS } from "../lib/format";
 
 type Tab = "general" | "lists" | "thresholds" | "team" | "goals" | "fields" | "ai" | "audit";
 const TABS: [Tab, string, string][] = [
   ["general", "General", "gear"],
   ["team", "Team", "users"],
-  ["goals", "Goals", "target"],
+  ["goals", "Quotas", "target"],
   ["lists", "Lists & labels", "list"],
-  ["thresholds", "Red flags & forecast", "alert"],
+  ["thresholds", "At-risk rules & forecast", "alert"],
   ["fields", "Custom fields", "pencil"],
   ["ai", "AI", "sparkle"],
   ["audit", "Audit log", "shield"],
@@ -33,7 +33,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle={isAdmin ? "Shape ClientHarbour to how your team sells" : "Managers can set monthly goals"} />
+      <PageHeader title="Settings" subtitle={isAdmin ? "Shape ClientHarbour to how your team sells" : "Managers set monthly quotas"} />
       <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
         <nav className="scroll-thin -mx-3 flex gap-1 overflow-x-auto px-3 lg:sticky lg:top-6 lg:mx-0 lg:h-fit lg:flex-col lg:overflow-visible lg:px-0">
           {tabs.map(([t, label, icon]) => (
@@ -103,7 +103,7 @@ function FormCard({ onSubmit, children, title, hint }: { onSubmit: () => void; c
 function General({ s }: { s: AppSettings }) {
   const save = useSaveSettings();
   const [v, setV] = useState({
-    theme: s.theme,
+    theme: normalizeTheme(s.theme),
     company_name: s.company_name,
     currency: s.currency,
     commission_base: s.commission_base,
@@ -114,12 +114,12 @@ function General({ s }: { s: AppSettings }) {
     <FormCard title="General" hint="Company details, money and the default look for everyone" onSubmit={() => save({ ...v, currency: v.currency.toUpperCase() })}>
       <div>
         <div className="mb-2 text-xs font-medium text-slate-600">Default colour theme (each person can still pick their own under Your account)</div>
-        <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
           {THEMES.map((t) => (
             <button
               type="button"
               key={t.key}
-              onClick={() => setV({ ...v, theme: t.key })}
+              onClick={() => setV({ ...v, theme: t.key as ThemeKey })}
               className={`rounded-xl border p-2.5 text-left transition ${v.theme === t.key ? "border-harbour-600 ring-2 ring-harbour-100" : "border-slate-200 hover:border-slate-300"}`}
             >
               <div className="flex h-8 overflow-hidden rounded-md">
@@ -142,7 +142,7 @@ function General({ s }: { s: AppSettings }) {
         <Field label="Commission is paid on" hint="Cash collected is safer: nobody earns on money that never came in">
           <select value={v.commission_base} onChange={(e) => setV({ ...v, commission_base: e.target.value as AppSettings["commission_base"] })}>
             <option value="cash">Cash collected</option>
-            <option value="deal_value">Total deal value (when won)</option>
+            <option value="deal_value">Amount (when closed won)</option>
           </select>
         </Field>
         <div />
@@ -164,17 +164,17 @@ function Lists({ s }: { s: AppSettings }) {
   const [labels, setLabels] = useState(s.status_labels);
   const lines = (t: string) => [...new Set(t.split("\n").map((x) => x.trim()).filter(Boolean))];
   return (
-    <FormCard title="Lists & labels" hint="What reps pick from on every lead card" onSubmit={() => save({ sources: lines(sources), loss_reasons: lines(reasons), status_labels: labels })}>
+    <FormCard title="Lists & labels" hint="Lead sources, closed lost reasons and deal stage names" onSubmit={() => save({ sources: lines(sources), loss_reasons: lines(reasons), status_labels: labels })}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Lead sources (one per line)">
           <textarea rows={8} value={sources} onChange={(e) => setSources(e.target.value)} />
         </Field>
-        <Field label="Loss reasons (one per line)">
+        <Field label="Closed lost reasons (one per line)">
           <textarea rows={8} value={reasons} onChange={(e) => setReasons(e.target.value)} />
         </Field>
       </div>
       <div>
-        <div className="mb-2 text-xs font-medium text-slate-600">Board column names</div>
+        <div className="mb-2 text-xs font-medium text-slate-600">Deal stage names</div>
         <div className="grid gap-2 sm:grid-cols-2">
           {STATUSES.map((st) => (
             <input key={st} aria-label={st} value={labels[st]} maxLength={40} onChange={(e) => setLabels({ ...labels, [st]: e.target.value })} />
@@ -188,23 +188,23 @@ function Lists({ s }: { s: AppSettings }) {
 function Thresholds({ s }: { s: AppSettings }) {
   const save = useSaveSettings();
   const keys = [
-    ["booking_lag_days", "Booking lag red flag (days)", 1],
-    ["aging_days", "Follow-up aging red flag (days)", 1],
-    ["deposit_unpaid_days", "Unpaid deposit red flag (days)", 1],
+    ["booking_lag_days", "At risk: booking lag over (days)", 1],
+    ["aging_days", "At risk: follow-up not contacted for (days)", 1],
+    ["deposit_unpaid_days", "At risk: deposit unpaid for (days)", 1],
     ["projection_min_calls", "Calls needed before the forecast uses real rates", 1],
     ["projection_history_days", "Forecast history window (days)", 1],
-    ["projection_spread_pct", "Best/worst case spread (%)", 1],
+    ["projection_spread_pct", "Best case / Commit spread (%)", 1],
     ["default_show_rate", "Default show-up rate (0-1)", 0.01],
     ["default_offer_rate", "Default offer rate (0-1)", 0.01],
-    ["default_close_on_offer_rate", "Default close rate on offers (0-1)", 0.01],
-    ["default_follow_up_close_rate", "Default follow-up close rate (0-1)", 0.01],
+    ["default_close_on_offer_rate", "Default win rate on offers (0-1)", 0.01],
+    ["default_follow_up_close_rate", "Default follow-up win rate (0-1)", 0.01],
     ["default_avg_deal_size", "Default average deal size", 1],
     ["default_upfront_cash_ratio", "Default cash collected within 30 days (0-1)", 0.01],
     ["default_balance_collection_rate", "Default open balance collected per month (0-1)", 0.01],
   ] as const;
   const [v, setV] = useState<Record<string, number>>(Object.fromEntries(keys.map(([k]) => [k, s[k]])));
   return (
-    <FormCard title="Red flags & forecast" hint="When leads turn red, and the rates the forecast uses until it has enough history" onSubmit={() => save(v as Partial<AppSettings>)}>
+    <FormCard title="At-risk rules & forecast" hint="When deals are flagged at risk, and the rates the forecast uses until it has enough history" onSubmit={() => save(v as Partial<AppSettings>)}>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {keys.map(([k, label, step]) => (
           <Field key={k} label={label}>
@@ -314,48 +314,72 @@ function Team({ me }: { me: User }) {
 function Goals() {
   const qc = useQueryClient();
   const { data: goals } = useQuery({ queryKey: ["goals"], queryFn: () => api<Goal[]>("/goals") });
+  const { data: users } = useQuery({ queryKey: ["users"], queryFn: () => api<{ id: number; full_name: string; role: Role; is_active: boolean }[]>("/users") });
   const now = new Date();
   const [month, setMonth] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
-  const [amount, setAmount] = useState("");
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const reps = (users ?? []).filter((u) => u.is_active && (u.role === "setter" || u.role === "closer"));
+  const rows: { key: string; userId: number | null; label: string; sub: string }[] = [
+    { key: "team", userId: null, label: "Team quota", sub: "Whole team, all reps" },
+    ...reps.map((u) => ({ key: String(u.id), userId: u.id, label: u.full_name, sub: u.role === "setter" ? "Setter" : "Closer" })),
+  ];
+
   useEffect(() => {
-    const g = goals?.find((x) => x.month === month);
-    setAmount(g ? String(g.amount) : "");
-  }, [month, goals]);
+    const next: Record<string, string> = {};
+    for (const r of rows) {
+      const g = goals?.find((x) => x.month === month && x.user_id === r.userId);
+      next[r.key] = g ? String(g.amount) : "";
+    }
+    setDraft(next);
+  }, [month, goals, users]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function saveAll() {
+    try {
+      for (const r of rows) {
+        const existing = goals?.find((x) => x.month === month && x.user_id === r.userId);
+        const v = draft[r.key];
+        if (v === "" && existing) await api(`/goals?month=${month}${r.userId ? `&user_id=${r.userId}` : ""}`, { method: "DELETE" });
+        else if (v !== "" && Number(v) !== existing?.amount) await api("/goals", { method: "PUT", body: { month, amount: Number(v), user_id: r.userId } });
+      }
+      toast("Quotas saved");
+      for (const k of ["goals", "dashboard", "forecast", "home"]) qc.invalidateQueries({ queryKey: [k] });
+    } catch (e) {
+      errorToast(e);
+    }
+  }
+
+  const repTotal = reps.reduce((sum, u) => sum + (Number(draft[String(u.id)]) || 0), 0);
   return (
-    <>
-      <FormCard
-        title="Monthly revenue goal"
-        hint="Drives Goal Completion on the dashboard and forecast"
-        onSubmit={async () => {
-          try {
-            await api("/goals", { method: "PUT", body: { month, amount: Number(amount) } });
-            toast("Goal saved");
-            qc.invalidateQueries({ queryKey: ["goals"] });
-            qc.invalidateQueries({ queryKey: ["dashboard"] });
-            qc.invalidateQueries({ queryKey: ["forecast"] });
-          } catch (e) {
-            errorToast(e);
-          }
-        }}
-      >
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Month">
-            <input type="month" required value={month} onChange={(e) => setMonth(e.target.value)} />
-          </Field>
-          <Field label="Revenue goal">
-            <input type="number" min="0" required value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </Field>
-        </div>
-      </FormCard>
-      <div className="card mt-3 divide-y divide-slate-100">
-        {goals?.map((g) => (
-          <div key={g.month} className="flex justify-between px-3 py-2 text-sm">
-            <span>{g.month}</span>
-            <span className="font-medium tabular-nums">{money(g.amount)}</span>
+    <FormCard title="Monthly quotas" hint="Quota attainment on Home, Dashboard and Forecast. Leave a field empty for no quota." onSubmit={saveAll}>
+      <Field label="Month">
+        <input type="month" required value={month} onChange={(e) => setMonth(e.target.value)} className="max-w-xs" />
+      </Field>
+      <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+        {rows.map((r) => (
+          <div key={r.key} className={`flex items-center justify-between gap-3 px-4 py-2.5 ${r.userId === null ? "bg-harbour-50/60" : ""}`}>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium">{r.label}</div>
+              <div className="text-xs text-slate-500">{r.sub}</div>
+            </div>
+            <input
+              type="number"
+              min="0"
+              step="100"
+              aria-label={`${r.label} quota`}
+              className="w-40 text-right"
+              placeholder="No quota"
+              value={draft[r.key] ?? ""}
+              onChange={(e) => setDraft({ ...draft, [r.key]: e.target.value })}
+            />
           </div>
         ))}
       </div>
-    </>
+      {repTotal > 0 && (
+        <p className="text-xs text-slate-500">
+          Rep quotas add up to {money(repTotal)}. Setters and closers share deals, so rep quotas usually add up to more than the team quota.
+        </p>
+      )}
+    </FormCard>
   );
 }
 

@@ -5,39 +5,118 @@
  * colour names below (harbour-*, app, surface, side-*), so a theme switch
  * restyles the whole app with no component changes.
  *
- *   harbour    ClientHarbour's own navy + sky palette (default)
- *   nord       based on Nord by Arctic Ice Studio (github.com/nordtheme/nord)
- *   catppuccin based on Catppuccin Latte (github.com/catppuccin/palette)
- *   rosepine   based on Rose Pine Dawn (github.com/rose-pine/rose-pine-palette)
+ * CRM-inspired originals (inspired by, not copied from, the brands):
+ *   ember      warm coral-orange on ink slate, after HubSpot's coral + slate pairing (default)
+ *   evergreen  forest green with yellow and violet touches, after Pipedrive's green-purple-yellow
+ *   midnight   deep navy with cloud cyan, after Salesforce's navy + cloud blue
+ *   aubergine  plum and violet with amber highlights
+ * Open-source palettes:
+ *   nord       Nord by Arctic Ice Studio (github.com/nordtheme/nord)
+ *   rosepine   Rose Pine Dawn (github.com/rose-pine/rose-pine-palette)
  *
  * Chart colours are tuned per theme and validated for colour-blind separation.
- * Red stays reserved for revenue leaks in every theme.
+ * Red stays reserved for at-risk deals in every theme.
  */
 
 :root,
-[data-theme="harbour"] {
-  --accent-50: #f0f9ff;
-  --accent-100: #e0f2fe;
-  --accent-200: #bae6fd;
-  --accent-300: #7dd3fc;
-  --accent-400: #38bdf8;
-  --accent-500: #0ea5e9;
-  --accent-600: #0284c7;
-  --accent-700: #0369a1;
-  --accent-800: #075985;
-  --accent-900: #0c4a6e;
-  --app-bg: #edf2f8;
+[data-theme="ember"] {
+  --accent-50: #fff4ed;
+  --accent-100: #ffe6d5;
+  --accent-200: #fdc9aa;
+  --accent-300: #f9a47a;
+  --accent-400: #f07e4b;
+  --accent-500: #e8692f;
+  --accent-600: #d4541f;
+  --accent-700: #b1431a;
+  --accent-800: #8d371b;
+  --accent-900: #722f1a;
+  --app-bg: #f7f4f1;
   --surface: #ffffff;
-  --side-from: #0a1a2f;
-  --side-to: #0f2d4d;
-  --side-fg: #e6eef7;
-  --side-muted: #8aa3bf;
-  --side-active: rgb(56 189 248 / 0.16);
-  --side-active-fg: #7dd3fc;
-  --hero-from: #0c4a6e;
-  --hero-to: #0891b2;
-  --chart-1: #257de0;
-  --chart-2: #f47230;
+  --side-from: #17212b;
+  --side-to: #22313f;
+  --side-fg: #e9eef3;
+  --side-muted: #93a3b4;
+  --side-active: rgb(232 105 47 / 0.18);
+  --side-active-fg: #ffa37a;
+  --hero-from: #1f2d3a;
+  --hero-to: #c2501f;
+  --chart-1: #e8692f;
+  --chart-2: #1d82b0;
+}
+
+[data-theme="evergreen"] {
+  --accent-50: #ecfbf3;
+  --accent-100: #d2f5e2;
+  --accent-200: #a6e9c6;
+  --accent-300: #6fd6a3;
+  --accent-400: #3dbd80;
+  --accent-500: #20a166;
+  --accent-600: #168553;
+  --accent-700: #126b45;
+  --accent-800: #10563a;
+  --accent-900: #0d4731;
+  --app-bg: #f2f6f3;
+  --surface: #ffffff;
+  --side-from: #0d231a;
+  --side-to: #143428;
+  --side-fg: #e7f3ec;
+  --side-muted: #8fb3a2;
+  --side-active: rgb(245 200 76 / 0.16);
+  --side-active-fg: #f5c84c;
+  --hero-from: #123326;
+  --hero-to: #168553;
+  --chart-1: #1a8f5a;
+  --chart-2: #8a63d2;
+}
+
+[data-theme="midnight"] {
+  --accent-50: #eef8fc;
+  --accent-100: #d6eef8;
+  --accent-200: #addcf1;
+  --accent-300: #78c3e6;
+  --accent-400: #3fa4d6;
+  --accent-500: #1b88c2;
+  --accent-600: #116fa6;
+  --accent-700: #0f5a87;
+  --accent-800: #0f4a6e;
+  --accent-900: #0f3d5a;
+  --app-bg: #eef2f7;
+  --surface: #ffffff;
+  --side-from: #031732;
+  --side-to: #0a2a52;
+  --side-fg: #e6eef8;
+  --side-muted: #8ba5c4;
+  --side-active: rgb(94 200 239 / 0.16);
+  --side-active-fg: #5ec8ef;
+  --hero-from: #062349;
+  --hero-to: #1176b8;
+  --chart-1: #1b74d4;
+  --chart-2: #e0892b;
+}
+
+[data-theme="aubergine"] {
+  --accent-50: #f6f2fe;
+  --accent-100: #ece4fd;
+  --accent-200: #d9c9fb;
+  --accent-300: #bfa2f6;
+  --accent-400: #a176ef;
+  --accent-500: #8b55e6;
+  --accent-600: #7a3fd8;
+  --accent-700: #6531b8;
+  --accent-800: #532996;
+  --accent-900: #44247a;
+  --app-bg: #f6f4f9;
+  --surface: #ffffff;
+  --side-from: #22152e;
+  --side-to: #351f4b;
+  --side-fg: #f0eaf8;
+  --side-muted: #ab9cc4;
+  --side-active: rgb(255 194 102 / 0.16);
+  --side-active-fg: #ffc266;
+  --hero-from: #351f4b;
+  --hero-to: #7a3fd8;
+  --chart-1: #7c3aed;
+  --chart-2: #e2850f;
 }
 
 [data-theme="nord"] {
@@ -64,32 +143,6 @@
   --hero-to: #5e81ac;
   --chart-1: #4c7fc4;
   --chart-2: #c9683a;
-}
-
-[data-theme="catppuccin"] {
-  /* Latte base and text, mauve accent, blue + peach charts */
-  --accent-50: #f5f0fe;
-  --accent-100: #ebe0fd;
-  --accent-200: #d8c2fb;
-  --accent-300: #bf9bf8;
-  --accent-400: #a46ef4;
-  --accent-500: #9550f1;
-  --accent-600: #8839ef;
-  --accent-700: #7226d6;
-  --accent-800: #5d1fae;
-  --accent-900: #4a1a88;
-  --app-bg: #eff1f5;
-  --surface: #ffffff;
-  --side-from: #4c4f69;
-  --side-to: #5c5f77;
-  --side-fg: #eff1f5;
-  --side-muted: #bcc0cc;
-  --side-active: rgb(114 135 253 / 0.25);
-  --side-active-fg: #dce0fe;
-  --hero-from: #8839ef;
-  --hero-to: #1e66f5;
-  --chart-1: #1e66f5;
-  --chart-2: #fe640b;
 }
 
 [data-theme="rosepine"] {

@@ -150,13 +150,15 @@ def range_commission(ld: Lead, f: Filters, base: str) -> Decimal:
     return earned - refunds
 
 
-def goal_for_range(db: Session, f: Filters) -> Decimal | None:
+def goal_for_range(db: Session, f: Filters, user_id: int | None = None) -> Decimal | None:
+    """Quota for the range: the team quota, or a rep's own quota when user_id is given."""
     months = set()
     d = f.date_from.replace(day=1)
     while d <= f.date_to:
         months.add(d.strftime("%Y-%m"))
         d = (d + timedelta(days=32)).replace(day=1)
-    goals = db.query(Goal).filter(Goal.month.in_(months)).all()
+    owner = Goal.user_id.is_(None) if user_id is None else Goal.user_id == user_id
+    goals = db.query(Goal).filter(Goal.month.in_(months), owner).all()
     # Only compare against a goal when every month in the range has one; otherwise the % would mislead.
     if not goals or len(goals) < len(months):
         return None
@@ -188,7 +190,7 @@ def money_block(db: Session, leads: list[Lead], f: Filters, cfg: dict, users: di
     sales = [ld for ld in leads if ld.status == "won" and f.dt_in(ld.won_at)]
     revenue = sum((ld.deal_value or ZERO for ld in sales), ZERO)
     net = revenue - refunds
-    goal = goal_for_range(db, f)
+    goal = goal_for_range(db, f, f.rep_id)
 
     commissions: dict[int, Decimal] = defaultdict(lambda: ZERO)
     base = cfg["commission_base"]

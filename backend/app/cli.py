@@ -118,8 +118,11 @@ def seed_demo(days: int = 90, seed: int = 7) -> None:
             mt = Meeting(lead_id=lead.id, booked_at=booked, scheduled_for=meeting_at)
             db.add(mt)
             lead.last_touch_at = booked
+            quoted = Decimal(rnd.choice([1500, 2000, 2500, 3000, 3000, 4000, 5000, 6000]))
             if meeting_at > now:
                 lead.status = "proposal" if rnd.random() < 0.3 else "new"
+                if lead.status == "proposal" or rnd.random() < 0.4:
+                    lead.deal_value = quoted  # expected amount, as reps enter it in a CRM
                 continue
 
             lag = (meeting_at - booked).days
@@ -132,6 +135,8 @@ def seed_demo(days: int = 90, seed: int = 7) -> None:
                                    scheduled_for=meeting_at + timedelta(days=3), status="show"))
                 else:
                     lead.status = "lost" if mt.status == "dq" else "follow_up"
+                    if lead.status == "follow_up":
+                        lead.deal_value = quoted
                     if lead.status == "lost":
                         lead.loss_reason, lead.lost_at = "Not Qualified", meeting_at
                     continue
@@ -165,6 +170,7 @@ def seed_demo(days: int = 90, seed: int = 7) -> None:
                 lead.last_touch_at = datetime.combine(dep_day, datetime.min.time())
             elif outcome < 0.75:
                 lead.status = rnd.choice(["follow_up", "follow_up", "meeting_follow_up"])
+                lead.deal_value = deal
                 lead.last_touch_at = meeting_at + timedelta(days=rnd.randint(0, 12))
                 if lead.last_touch_at > now:
                     lead.last_touch_at = now - timedelta(days=1)
@@ -175,8 +181,12 @@ def seed_demo(days: int = 90, seed: int = 7) -> None:
                             body="Discovery call held. Discussed goals, budget and timeline."))
 
         month = today.strftime("%Y-%m")
-        if not db.query(Goal).filter(Goal.month == month).first():
+        if not db.query(Goal).filter(Goal.month == month, Goal.user_id.is_(None)).first():
             db.add(Goal(month=month, amount=Decimal(60000)))
+            rep_quotas = {"carl": 30000, "chloe": 30000, "sam": 25000, "sofia": 25000}
+            for key, amount in rep_quotas.items():
+                rep = team[key]
+                db.add(Goal(month=month, amount=Decimal(amount), user_id=rep.id))
         db.commit()
     print("Demo data created. Sign in as admin@demo.clientharbour.app / demo-password-123")
 

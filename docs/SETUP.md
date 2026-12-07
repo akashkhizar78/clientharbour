@@ -174,9 +174,9 @@ Admins add team members in **Settings → Team**. Give each person a temporary p
 | Role | Can do |
 |---|---|
 | Admin | Everything, including users, settings, audit log, GDPR export |
-| Manager | All leads and numbers, monthly goals, refunds, deleting leads |
-| Setter | Own leads (as setter), own numbers and commission, daily activity |
-| Closer | Own leads (as closer), own numbers and commission |
+| Manager | All leads and numbers, team and rep quotas, refunds, deleting leads |
+| Setter | Own leads (as setter), own numbers, quota and commission, activities |
+| Closer | Own leads (as closer), own numbers, quota and commission |
 
 Deactivating a user signs them out immediately. Their leads and history are kept.
 

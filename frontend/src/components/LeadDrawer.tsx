@@ -54,7 +54,7 @@ export default function LeadDrawer({ id, onClose }: { id: number | null; onClose
                 <div className="min-w-0">
                   <h2 className="truncate text-lg font-semibold">{lead.name}</h2>
                   <p className="truncate text-sm text-slate-500">
-                    {[lead.company, lead.source].filter(Boolean).join(" · ") || "No company or source yet"}
+                    {[lead.company, lead.source].filter(Boolean).join(" · ") || "No company or lead source yet"}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -79,19 +79,19 @@ export default function LeadDrawer({ id, onClose }: { id: number | null; onClose
                 <FlagPills flags={lead.flags} />
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2 text-center sm:grid-cols-5">
-                <Mini label="Deal value" value={money(lead.deal_value)} />
+                <Mini label="Amount" value={money(lead.deal_value)} />
                 <Mini label="Cash" value={money(lead.cash_collected)} />
                 <Mini label="Balance" value={money(lead.balance_due)} danger={lead.flags.deposit_unpaid} />
                 <Mini label="Speed to lead" value={lead.speed_to_lead_minutes === null ? "n/a" : `${num(lead.speed_to_lead_minutes)} min`} />
-                <Mini label="Last touch" value={relative(lead.last_touch_at)} danger={lead.flags.aging} />
+                <Mini label="Last contacted" value={relative(lead.last_touch_at)} danger={lead.flags.aging} />
               </div>
               <nav className="-mb-3 mt-3 flex gap-1 overflow-x-auto scroll-thin">
                 {(
                   [
-                    ["details", "Details"],
+                    ["details", "About"],
                     ["meetings", `Meetings (${lead.meetings.length})`],
-                    ["money", `Money (${lead.payments.length})`],
-                    ["timeline", "Timeline"],
+                    ["money", `Payments (${lead.payments.length})`],
+                    ["timeline", "Activity"],
                     ["ai", "AI assist"],
                   ] as [Tab, string][]
                 ).map(([t, label]) => (
@@ -247,7 +247,7 @@ function Details({
         <Field label="Phone #">
           <input type="tel" value={draft.phone} onChange={(e) => set("phone", e.target.value)} />
         </Field>
-        <Field label="Source">
+        <Field label="Lead source">
           <select value={draft.source} onChange={(e) => set("source", e.target.value)}>
             <option value="">Not set</option>
             {[...new Set([...settings.sources, ...(lead.source ? [lead.source] : [])])].map((s) => (
@@ -275,10 +275,10 @@ function Details({
       </Group>
 
       <Group title="Dates">
-        <Field label="Date created">
+        <Field label="Create date">
           <input type="datetime-local" value={draft.created_at} onChange={(e) => set("created_at", e.target.value)} />
         </Field>
-        <Field label="First contact" hint="Fills itself in when you log the first call, DM, email or note">
+        <Field label="First contacted" hint="Fills itself in when you log the first call, DM, email or note">
           <input type="datetime-local" value={draft.first_contact_at} onChange={(e) => set("first_contact_at", e.target.value)} />
         </Field>
         <Field label="Date meeting booked">
@@ -293,7 +293,7 @@ function Details({
         </Field>
       </Group>
 
-      <Group title="Call outcome">
+      <Group title="Deal outcome">
         <Field label="Offer made">
           <select value={draft.offer_made} onChange={(e) => set("offer_made", e.target.value)}>
             <option value="">Not yet</option>
@@ -309,7 +309,7 @@ function Details({
           </select>
         </Field>
         {lead.status === "lost" && (
-          <Field label="Loss reason">
+          <Field label="Closed lost reason">
             <select required value={draft.loss_reason} onChange={(e) => set("loss_reason", e.target.value)}>
               {[...new Set([...settings.loss_reasons, ...(lead.loss_reason ? [lead.loss_reason] : [])])].map((r) => (
                 <option key={r}>{r}</option>
@@ -319,8 +319,8 @@ function Details({
         )}
       </Group>
 
-      <Group title="Money">
-        <Field label={`Total deal value (${settings.currency})`}>
+      <Group title="Amount and commission">
+        <Field label={`Amount (${settings.currency})`}>
           <input type="number" inputMode="decimal" min="0" step="0.01" value={draft.deal_value} onChange={(e) => set("deal_value", e.target.value)} />
         </Field>
         <div />
@@ -607,7 +607,7 @@ function Timeline({ lead }: { lead: LeadDetail }) {
         className="card flex flex-col gap-2 p-3"
         onSubmit={(e) => {
           e.preventDefault();
-          add.mutate({ kind, body }, { onSuccess: () => { setBody(""); toast("Logged. Last touch updated."); }, onError: errorToast });
+          add.mutate({ kind, body }, { onSuccess: () => { setBody(""); toast("Activity logged. Last contacted updated."); }, onError: errorToast });
         }}
       >
         <div className="flex gap-1.5">
@@ -618,7 +618,7 @@ function Timeline({ lead }: { lead: LeadDetail }) {
           ))}
         </div>
         <textarea rows={2} placeholder="What happened? (optional)" value={body} maxLength={5000} onChange={(e) => setBody(e.target.value)} />
-        <button className="btn-primary self-end" disabled={add.isPending}>Log touch</button>
+        <button className="btn-primary self-end" disabled={add.isPending}>Log activity</button>
       </form>
       <ol className="relative ml-2 border-l border-slate-200">
         {lead.activities.map((a) => (
@@ -713,7 +713,7 @@ function AIAssist({ lead, requestMove }: { lead: LeadDetail; requestMove: (l: Le
             <dd>{s.sale_type ? SALE_TYPE_LABELS[s.sale_type] : "n/a"}</dd>
             <dt className="text-slate-500">Outcome</dt>
             <dd>{s.outcome ?? "n/a"}</dd>
-            <dt className="text-slate-500">Loss reason</dt>
+            <dt className="text-slate-500">Closed lost reason</dt>
             <dd>{s.loss_reason ?? "n/a"}</dd>
           </dl>
           <p className="mt-2 rounded bg-harbour-50 px-2 py-1.5 text-harbour-900">

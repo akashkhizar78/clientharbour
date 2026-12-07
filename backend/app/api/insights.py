@@ -11,6 +11,7 @@ from app.db import get_db
 from app.models import Goal, Lead, SetterDaily, User
 from app.schemas import DailyIn, DailyOut, GoalIn, NotesIn
 from app.services import ai, metrics, projection, settings_store
+from app.services import home as home_svc
 from app.services import leads as lead_svc
 from app.timeutil import day_end_exclusive, day_start, month_bounds, utcnow
 
@@ -148,23 +149,55 @@ def upsert_daily(body: DailyIn, user: User = Depends(current_user), db: Session 
 
 
 @router.get("/goals")
-def list_goals(_: User = Depends(current_user), db: Session = Depends(get_db)):
-    return [{"month": g.month, "amount": float(g.amount)} for g in db.query(Goal).order_by(Goal.month.desc())]
+def list_goals(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Team quotas for everyone; rep quotas for managers, or a rep's own."""
+    q = db.query(Goal)
+    if not is_privileged(user):
+        q = q.filter((Goal.user_id.is_(None)) | (Goal.user_id == user.id))
+    names = {u.id: u.full_name for u in db.query(User).all()}
+    return [
+        {"month": g.month, "amount": float(g.amount), "user_id": g.user_id, "user_name": names.get(g.user_id)}
+        for g in q.order_by(Goal.month.desc(), Goal.user_id)
+    ]
 
 
 @router.put("/goals")
 def set_goal(body: GoalIn, request: Request, user: User = Depends(require_roles("admin", "manager")),
              db: Session = Depends(get_db)):
-    g = db.query(Goal).filter(Goal.month == body.month).first()
+    if body.user_id is not None:
+        rep = db.get(User, body.user_id)
+        if not rep or rep.role not in ("setter", "closer"):
+            raise HTTPException(422, "Quotas can be set for setters and closers")
+    owner = Goal.user_id.is_(None) if body.user_id is None else Goal.user_id == body.user_id
+    g = db.query(Goal).filter(Goal.month == body.month, owner).first()
     if g is None:
-        g = Goal(month=body.month, amount=body.amount)
+        g = Goal(month=body.month, amount=body.amount, user_id=body.user_id)
         db.add(g)
     else:
         g.amount = body.amount
-    audit(db, "goal_set", user_id=user.id, detail={"month": body.month, "amount": str(body.amount)},
-          request=request)
+    audit(db, "quota_set", user_id=user.id,
+          detail={"month": body.month, "amount": str(body.amount), "rep_id": body.user_id}, request=request)
     db.commit()
-    return {"month": g.month, "amount": float(g.amount)}
+    return {"month": g.month, "amount": float(g.amount), "user_id": g.user_id}
+
+
+@router.delete("/goals", status_code=204)
+def delete_goal(request: Request, month: str = Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$"), user_id: int | None = None,
+                user: User = Depends(require_roles("admin", "manager")), db: Session = Depends(get_db)):
+    owner = Goal.user_id.is_(None) if user_id is None else Goal.user_id == user_id
+    db.query(Goal).filter(Goal.month == month, owner).delete()
+    audit(db, "quota_delete", user_id=user.id, detail={"month": month, "rep_id": user_id}, request=request)
+    db.commit()
+
+
+@router.get("/home")
+def home(
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    tz_offset: int = Query(default=0, ge=-14 * 60, le=14 * 60),
+):
+    """Profile snapshot for the Home page: quota, forecast, KPIs, pipeline, key deals, recent activity."""
+    return home_svc.snapshot(db, user, settings_store.get_all(db), tz_offset)
 
 
 # ------------------------------------------------------------------ AI

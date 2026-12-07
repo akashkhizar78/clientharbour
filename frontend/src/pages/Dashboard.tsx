@@ -38,9 +38,9 @@ export default function DashboardPage() {
       <Leaks d={data} lagLimit={settings.booking_lag_days} agingDays={settings.aging_days} depositDays={settings.deposit_unpaid_days} />
 
       <Section title="Money">
-        <GoalBar d={data} privileged={privileged} month={range.date_to.slice(0, 7)} />
+        <GoalBar d={data} privileged={privileged} month={range.date_to.slice(0, 7)} repId={filters.rep_id || null} />
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          <Stat label="Revenue generated" value={money(m.revenue_generated)} sub={`${m.total_sales} sales`} icon="coins" />
+          <Stat label="Closed won revenue" value={money(m.revenue_generated)} sub={`${m.total_sales} deals won`} icon="coins" />
           <Stat label="Cash collected" value={money(m.cash_collected)} icon="coins" />
           <Stat label="Deposits" value={money(m.deposits_total)} sub={`${m.deposits_count} deposits`} icon="file" />
           <Stat label="Deposit → paid in full" value={pct(m.deposit_to_pif_rate)} sub={`avg ${num(m.avg_days_to_collect, 1)} days to collect`} icon="clock" />
@@ -48,7 +48,7 @@ export default function DashboardPage() {
           <Stat label="Net revenue" value={money(m.net_revenue)} icon="target" />
         </div>
         <div className="card mt-3 p-3">
-          <div className="mb-1 text-sm font-medium">Revenue and cash collected</div>
+          <div className="mb-1 text-sm font-medium">Closed won revenue and cash collected</div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.trend} barGap={2} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
@@ -57,7 +57,7 @@ export default function DashboardPage() {
                 <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#64748b" }} tickFormatter={(v: number) => money(v, { compact: true })} width={64} />
                 <Tooltip formatter={(v) => money(Number(v))} labelFormatter={(l) => shortPeriod(String(l))} cursor={{ fill: "rgb(148 163 184 / 0.12)" }} />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} formatter={(v) => <span style={{ color: "#334155" }}>{v}</span>} />
-                <Bar dataKey="revenue" name="Revenue (sales)" fill={SERIES_1} radius={[4, 4, 0, 0]} maxBarSize={22} />
+                <Bar dataKey="revenue" name="Closed won revenue" fill={SERIES_1} radius={[4, 4, 0, 0]} maxBarSize={22} />
                 <Bar dataKey="cash" name="Cash collected" fill={SERIES_2} radius={[4, 4, 0, 0]} maxBarSize={22} />
               </BarChart>
             </ResponsiveContainer>
@@ -101,12 +101,12 @@ export default function DashboardPage() {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
           <Stat label="Calls taken" value={c.calls_taken} icon="phone" />
           <Stat label="Offer rate" value={pct(c.offer_rate)} sub={`${c.offers_made} offers`} />
-          <Stat label="Close rate" value={pct(c.close_rate)} sub="sales / calls taken" />
-          <Stat label="Close rate on offers" value={pct(c.close_rate_on_offers)} />
-          <Stat label="1-call vs follow-up" value={`${c.one_call_sales} / ${c.follow_up_sales}`} sub="sales" />
+          <Stat label="Win rate" value={pct(c.close_rate)} sub="deals won / calls taken" />
+          <Stat label="Win rate on offers" value={pct(c.close_rate_on_offers)} />
+          <Stat label="1-call vs follow-up" value={`${c.one_call_sales} / ${c.follow_up_sales}`} sub="deals won" />
           <Stat label="Avg deal size" value={money(c.avg_deal_size)} />
           <Stat label="Revenue per call" value={money(c.revenue_per_call)} />
-          <Stat label="Follow-ups aging" value={data.closers.follow_up_aging} danger={data.closers.follow_up_aging > 0} sub={`no touch ${settings.aging_days}+ days`} />
+          <Stat label="Stalled follow-ups" value={data.closers.follow_up_aging} danger={data.closers.follow_up_aging > 0} sub={`not contacted in ${settings.aging_days}+ days`} />
         </div>
         <div className="mt-3 grid gap-3 lg:grid-cols-[2fr_1fr]">
           <Table
@@ -116,9 +116,9 @@ export default function DashboardPage() {
               ["Taken", (r) => r.calls_taken],
               ["Offers", (r) => r.offers_made],
               ["Offer %", (r) => pct(r.offer_rate)],
-              ["Sales", (r) => r.sales],
-              ["Close %", (r) => pct(r.close_rate)],
-              ["Close on offers", (r) => pct(r.close_rate_on_offers)],
+              ["Won", (r) => r.sales],
+              ["Win %", (r) => pct(r.close_rate)],
+              ["Win % on offers", (r) => pct(r.close_rate_on_offers)],
               ["1-call", (r) => r.one_call_sales],
               ["Follow-up", (r) => r.follow_up_sales],
               ["Revenue", (r) => money(r.revenue)],
@@ -127,9 +127,9 @@ export default function DashboardPage() {
             ]}
           />
           <div className="card p-3">
-            <div className="mb-1 text-sm font-medium">Why deals were lost</div>
+            <div className="mb-1 text-sm font-medium">Closed lost reasons</div>
             {data.loss_reasons.length === 0 ? (
-              <p className="py-6 text-center text-sm text-slate-500">No lost deals in this range.</p>
+              <p className="py-6 text-center text-sm text-slate-500">No closed lost deals in this range.</p>
             ) : (
               <div style={{ height: Math.max(120, data.loss_reasons.length * 34) }}>
                 <ResponsiveContainer width="100%" height="100%">
@@ -171,26 +171,26 @@ function shortPeriod(p: string) {
 function Leaks({ d, lagLimit, agingDays, depositDays }: { d: Dashboard; lagLimit: number; agingDays: number; depositDays: number }) {
   const items = [
     d.leaks.booking_lag > 0 && `${d.leaks.booking_lag} upcoming meeting${d.leaks.booking_lag > 1 ? "s" : ""} booked more than ${lagLimit} days out`,
-    d.leaks.aging > 0 && `${d.leaks.aging} follow-up${d.leaks.aging > 1 ? "s" : ""} with no touch in ${agingDays}+ days`,
+    d.leaks.aging > 0 && `${d.leaks.aging} follow-up${d.leaks.aging > 1 ? "s" : ""} not contacted in ${agingDays}+ days`,
     d.leaks.deposit_unpaid > 0 && `${d.leaks.deposit_unpaid} deposit${d.leaks.deposit_unpaid > 1 ? "s" : ""} not paid in full after ${depositDays}+ days`,
   ].filter(Boolean) as string[];
   if (!items.length) return null;
   return (
     <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-800">
-      <div className="font-semibold">⚠ Revenue leaks right now</div>
+      <div className="font-semibold">⚠ At-risk deals right now</div>
       <ul className="mt-1 list-disc pl-5">
         {items.map((i) => (
           <li key={i}>{i}</li>
         ))}
       </ul>
       <a href="/leads?flagged=1" className="mt-1 inline-block font-medium underline">
-        See the leads
+        See at-risk deals
       </a>
     </div>
   );
 }
 
-function GoalBar({ d, privileged, month }: { d: Dashboard; privileged: boolean; month: string }) {
+function GoalBar({ d, privileged, month, repId }: { d: Dashboard; privileged: boolean; month: string; repId: number | null }) {
   const m = d.money;
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -199,8 +199,8 @@ function GoalBar({ d, privileged, month }: { d: Dashboard; privileged: boolean; 
 
   async function save() {
     try {
-      await api("/goals", { method: "PUT", body: { month, amount: Number(amount) } });
-      toast(`Goal for ${month} saved`);
+      await api("/goals", { method: "PUT", body: { month, amount: Number(amount), user_id: repId } });
+      toast(`${repId ? "Rep" : "Team"} quota for ${month} saved`);
       setEditing(false);
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       qc.invalidateQueries({ queryKey: ["forecast"] });
@@ -213,7 +213,7 @@ function GoalBar({ d, privileged, month }: { d: Dashboard; privileged: boolean; 
     <div className="card p-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <div className="text-xs font-medium text-slate-500">Net revenue vs goal</div>
+          <div className="text-xs font-medium text-slate-500">Quota attainment (net revenue)</div>
           <div className="text-2xl font-semibold tabular-nums">
             {money(m.net_revenue)}
             {m.revenue_goal !== null && <span className="text-base font-normal text-slate-500"> of {money(m.revenue_goal)}</span>}
@@ -224,14 +224,14 @@ function GoalBar({ d, privileged, month }: { d: Dashboard; privileged: boolean; 
           {privileged &&
             (editing ? (
               <span className="flex items-center gap-1">
-                <input type="number" min="0" className="w-32" placeholder={`Goal ${month}`} value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
+                <input type="number" min="0" className="w-32" placeholder={`Quota ${month}`} value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
                 <button className="btn-primary" onClick={save} disabled={!amount}>
                   Save
                 </button>
               </span>
             ) : (
               <button className="btn-secondary" onClick={() => setEditing(true)}>
-                Edit goal
+                Edit quota
               </button>
             ))}
         </div>
@@ -241,7 +241,7 @@ function GoalBar({ d, privileged, month }: { d: Dashboard; privileged: boolean; 
           <div className="h-full rounded-full bg-harbour-600" style={{ width: `${done * 100}%` }} />
         </div>
       ) : (
-        <p className="mt-2 text-xs text-slate-500">Set a goal for every month in the range to see completion.</p>
+        <p className="mt-2 text-xs text-slate-500">Set a quota for every month in the range to see attainment.</p>
       )}
     </div>
   );
@@ -290,7 +290,7 @@ function WeeklyInsightCard({ repId, source }: { repId: number | ""; source: stri
       <div className="card p-4">
         {!enabled ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-slate-600">A plain-language read of this week vs last week: what changed, the likely leak, and one action.</p>
+            <p className="text-sm text-slate-600">A plain-language read of this week vs last week: what changed, the biggest risk, and one action.</p>
             <button className="btn-primary" onClick={() => setEnabled(true)}>
               Generate insight
             </button>

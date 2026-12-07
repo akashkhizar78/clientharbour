@@ -5,7 +5,7 @@
 # ClientHarbour
 
 **A self-hosted sales tracker CRM for setter and closer teams.**
-Move your pipeline off spreadsheets, keep your data on your own server, and see where revenue is leaking.
+Move your pipeline off spreadsheets, keep your data on your own server, and see which deals are at risk before they slip.
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
@@ -15,7 +15,7 @@ Move your pipeline off spreadsheets, keep your data on your own server, and see 
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-<img src="docs/screenshots/board.png" alt="ClientHarbour Kanban board with red leak flags" width="100%" />
+<img src="docs/screenshots/home.png" alt="ClientHarbour Home: quota attainment, forecast, KPIs, pipeline by stage, at-risk deals and key deals" width="100%" />
 
 </div>
 
@@ -26,38 +26,44 @@ Small sales teams can't justify paying for a CRM seat for every rep, so they run
 ClientHarbour is a free, open-source alternative you run yourself:
 
 - **One input, everything else is calculated.** Reps update lead cards. Every metric, commission, red flag and forecast comes from those cards.
-- **Built for the setter/closer model.** Speed to lead, booking lag, show-up rate, offer rate, close rate on offers, 1-call vs follow-up sales, commissions net of clawbacks.
+- **Built for the setter/closer model.** Speed to lead, booking lag, show-up rate, offer rate, win rate on offers, 1-call vs follow-up sales, commissions net of clawbacks.
 - **Private by default.** Self-hosted, AI off by default, no tracking, no third-party fonts or CDNs.
-- **Customisable.** Rename stages, edit sources and loss reasons, set red-flag thresholds, and add your own fields, all without code.
+- **Customisable.** Rename deal stages, edit lead sources and closed lost reasons, set at-risk rules and quotas, and add your own fields, all without code.
 
 ## Features
 
 | | |
 |---|---|
-| **Kanban board** | Drag cards between New, Proposal, Deposit, Follow-Up Ongoing, Meeting Follow-Up, Won and Lost. Moving to Lost asks for a loss reason, Won asks for the deal value, Deposit asks for the amount. |
+| **Home** | A profile snapshot when you sign in: quota attainment ring, Most likely forecast and on-track status, role-based KPIs compared with last month, pipeline by stage, today's meetings, deals that need attention, at-risk deals, key deals, recent activity, path to quota and (for managers) a leaderboard. |
+| **Pipeline** | Drag deals between New, Proposal, Deposit, Follow-Up Ongoing, Meeting Follow-Up, Closed Won and Closed Lost. Closed Lost asks for a closed lost reason, Closed Won for the amount, Deposit for the deposit. |
 | **Lead drawer** | Contact, dates, call outcome, money, custom fields, meeting history, payment ledger, timeline, and AI assist in one panel. |
-| **Lead Log** | Every lead in a sortable, filterable table, with one-click CSV export. |
-| **Dashboard** | Setter, closer and money metrics, filterable by rep, source and date range. |
-| **Forecast** | End-of-month revenue and cash in best, expected and worst cases, with every input shown. |
-| **My Day** | Each rep's meetings today, uncontacted leads, follow-ups due and leaks. |
-| **Leak detection** | Red flags for booking lag over 4 days, follow-ups untouched for 7+ days, and deposits unpaid after 14+ days. All thresholds are configurable. |
-| **Daily activity** | Setters log dials/DMs and conversations in about 10 seconds a day. |
+| **Leads** | Every lead in a sortable, filterable list view, with one-click CSV export. |
+| **Dashboard** | Setter, closer and revenue metrics, filterable by rep, lead source and date range. |
+| **Forecast** | End-of-month revenue and cash as Commit, Most likely and Best case, against quota, with every input shown. |
+| **Quotas** | A monthly team quota plus individual quotas for each setter and closer. |
+| **At-risk deals** | Flags for booking lag over 4 days, follow-ups not contacted for 7+ days, and deposits unpaid after 14+ days. All thresholds are configurable. |
+| **Activities** | Setters log calls/DMs and conversations in about 10 seconds a day. |
 | **Import** | Bring leads in from CSV or Excel, with column matching, a preview and duplicate detection. |
 | **Roles** | Admin, Manager, Setter, Closer. Reps only ever see their own leads and commissions. |
-| **Themes** | Four colour themes based on popular open-source palettes: Harbour (default), Nord, Catppuccin and Rosé Pine. Admins set the team default, and each person can pick their own. |
+| **Themes** | Six colour themes: Ember (default), Evergreen, Midnight and Aubergine, original palettes inspired by leading CRMs, plus the open-source Nord and Rosé Pine. Admins set the team default and each person can pick their own. |
+| **Familiar CRM language** | Deal stages, Closed Won / Closed Lost, Amount, Closed lost reason, Last contacted, Quota, Win rate and Commit / Most likely / Best case, so people coming from HubSpot or Salesforce feel at home. |
 | **AI assist (optional)** | Paste call notes and get suggested fields and a next step. A weekly insight explains what changed. Runs locally with Ollama, or through the Claude API. |
 
 <table>
 <tr>
+<td width="50%"><img src="docs/screenshots/board.png" alt="Pipeline board" /></td>
+<td width="50%"><img src="docs/screenshots/lead-drawer.png" alt="Lead drawer" /></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/dashboard.png" alt="Dashboard" /></td>
-<td width="50%"><img src="docs/screenshots/forecast.png" alt="Forecast" /><br/><img src="docs/screenshots/lead-drawer.png" alt="Lead drawer" /></td>
+<td width="50%"><img src="docs/screenshots/forecast.png" alt="Forecast" /><br/><img src="docs/screenshots/quotas.png" alt="Team and rep quotas" /></td>
 </tr>
 </table>
 
-<p align="center"><img src="docs/screenshots/themes.png" alt="The four colour themes" width="100%" /></p>
+<p align="center"><img src="docs/screenshots/themes.png" alt="The six colour themes" width="100%" /></p>
 
 <p align="center">
-<img src="docs/screenshots/mobile-my-day.png" width="24%" alt="My Day on mobile" />
+<img src="docs/screenshots/mobile-home.png" width="24%" alt="Home on mobile" />
 <img src="docs/screenshots/mobile-board.png" width="24%" alt="Board on mobile" />
 <img src="docs/screenshots/mobile-activity.png" width="24%" alt="Daily activity on mobile" />
 </p>
@@ -93,7 +99,7 @@ flowchart LR
     API -.->|optional, opt-in| Claude["Claude API"]
 ```
 
-Reps write to **lead cards**, **meetings** (one row per booking, so reschedules keep their history), a **payment ledger** (deposits, payments, refunds) and **daily activity**. The backend calculates everything else on request. Nothing is entered twice.
+Reps write to **lead cards**, **meetings** (one row per booking, so reschedules keep their history), a **payment ledger** (deposits, payments, refunds) and **activities**. The backend calculates everything else on request. Nothing is entered twice.
 
 - [Architecture](docs/ARCHITECTURE.md): components, data model, request flow, design decisions
 - [Metric definitions](docs/METRICS.md): every formula, in plain words
@@ -146,7 +152,7 @@ Building with an AI coding assistant? Start with [CLAUDE.md](CLAUDE.md). It hold
 
 ## Credits
 
-Colour themes are adapted from [Nord](https://github.com/nordtheme/nord), [Catppuccin](https://github.com/catppuccin/palette) and [Rosé Pine](https://github.com/rose-pine/rose-pine-palette), all MIT licensed. Chart colours in every theme are checked for colour-blind separation.
+Ember, Evergreen and Midnight are original palettes inspired by the colour moods of HubSpot, Pipedrive and Salesforce; they do not reuse those brands' colours. Nord and Rosé Pine are adapted from [Nord](https://github.com/nordtheme/nord) and [Rosé Pine](https://github.com/rose-pine/rose-pine-palette) (MIT). Chart colours in every theme are checked for colour-blind separation. ClientHarbour is not affiliated with any of these companies.
 
 ## License
 

@@ -2,12 +2,15 @@ import {
   DndContext,
   DragOverlay,
   KeyboardSensor,
+  pointerWithin,
   PointerSensor,
+  rectIntersection,
   TouchSensor,
   useDraggable,
   useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { useMemo, useState } from "react";
@@ -21,6 +24,12 @@ import Icon from "../components/Icon";
 import QuickAdd from "../components/QuickAdd";
 import { Avatar, hasFlag, PageHeader, Spinner } from "../components/ui";
 import { dateShort, money, relative, timeOnly } from "../lib/format";
+
+// Drop where the pointer is; fall back to overlap for keyboard dragging.
+const collision: CollisionDetection = (args) => {
+  const hits = pointerWithin(args);
+  return hits.length ? hits : rectIntersection(args);
+};
 
 export default function Board() {
   const { data: settings } = useSettings();
@@ -55,11 +64,11 @@ export default function Board() {
   return (
     <>
       <PageHeader
-        title="Board"
-        subtitle="Drag a card to change its status. Closed deals older than 30 days live in the Lead Log."
+        title="Pipeline"
+        subtitle="Drag a deal to change its stage. Deals closed more than 30 days ago live in Leads."
         actions={
           <button className="btn-primary" onClick={() => setAdding(true)}>
-            + Add lead
+            + Create lead
           </button>
         }
       />
@@ -69,6 +78,7 @@ export default function Board() {
       ) : (
         <DndContext
           sensors={sensors}
+          collisionDetection={collision}
           onDragStart={(e) => setDragging(leads?.find((l) => l.id === e.active.id) ?? null)}
           onDragCancel={() => setDragging(null)}
           onDragEnd={onDragEnd}
@@ -179,7 +189,7 @@ function Card({ lead, overlay }: { lead: Lead; overlay?: boolean }) {
           <Avatar name={lead.closer_name} tone="harbour" />
         </div>
         <span className={`text-[11px] ${lead.flags.aging ? "font-medium text-red-700" : "text-slate-400"}`}>
-          {lead.last_touch_at ? `touched ${relative(lead.last_touch_at)}` : "not contacted yet"}
+          {lead.last_touch_at ? `contacted ${relative(lead.last_touch_at)}` : "not contacted yet"}
         </span>
       </div>
     </article>

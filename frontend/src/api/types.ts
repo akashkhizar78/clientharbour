@@ -118,7 +118,7 @@ export interface CustomFieldDef {
 
 export interface AppSettings {
   company_name: string;
-  theme: "harbour" | "nord" | "catppuccin" | "rosepine";
+  theme: string;
   currency: string;
   sources: string[];
   loss_reasons: string[];
@@ -250,6 +250,8 @@ export interface DailyRow {
 export interface Goal {
   month: string;
   amount: number;
+  user_id: number | null;
+  user_name?: string | null;
 }
 
 export interface AIStatus {
@@ -294,4 +296,64 @@ export interface AuditRow {
   entity_id: number | null;
   detail: Record<string, unknown>;
   ip: string | null;
+}
+
+export interface KpiValue {
+  value: number | null;
+  delta?: number | null;
+  prev?: number | null;
+  count?: number;
+}
+
+export interface HomeDeal {
+  id: number;
+  name: string;
+  company: string | null;
+  status: Status;
+  amount: number | null;
+  closer_name: string | null;
+  next_meeting: string | null;
+  last_contacted: string | null;
+  at_risk: boolean;
+  reasons: string[];
+}
+
+export interface HomeSnapshot {
+  user: { id: number; full_name: string; role: Role; email: string };
+  scope: "team" | "me";
+  period: { from: string; to: string; month_end: string; days_left: number };
+  performance: {
+    closed_won: number;
+    net_revenue: number;
+    quota: number | null;
+    quota_attainment: number | null;
+    most_likely: number;
+    best_case: number;
+    commit: number;
+    on_track: boolean | null;
+    gap_to_quota: number | null;
+  };
+  kpis: Record<
+    | "closed_won"
+    | "cash_collected"
+    | "deals_won"
+    | "win_rate"
+    | "calls_taken"
+    | "avg_deal_size"
+    | "meetings_booked"
+    | "show_rate"
+    | "speed_to_lead"
+    | "conversation_to_booked"
+    | "commission"
+    | "open_pipeline"
+    | "at_risk",
+    KpiValue
+  >;
+  pipeline: { status: Status; label: string; count: number; amount: number }[];
+  key_deals: HomeDeal[];
+  recent_activity: { id: number; lead_id: number; lead_name: string | null; kind: string; body: string; user_name: string | null; created_at: string }[];
+  leaderboard: {
+    closers: { user_id: number; name: string; revenue: number; deals: number; win_rate: number | null }[];
+    setters: { user_id: number; name: string; booked: number; show_rate: number | null }[];
+  } | null;
 }

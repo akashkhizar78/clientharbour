@@ -38,7 +38,7 @@ export default function QuickAdd({ open, onClose, onCreated }: { open: boolean; 
 
   const active = users?.filter((u) => u.is_active) ?? [];
   return (
-    <Modal open={open} onClose={onClose} title="Add lead">
+    <Modal open={open} onClose={onClose} title="Create lead">
       <form onSubmit={submit} className="flex flex-col gap-3">
         <Field label="Name *">
           <input required autoFocus value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={160} />
@@ -47,7 +47,7 @@ export default function QuickAdd({ open, onClose, onCreated }: { open: boolean; 
           <Field label="Phone">
             <input type="tel" inputMode="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} maxLength={50} />
           </Field>
-          <Field label="Source">
+          <Field label="Lead source">
             <select value={form.source} onChange={(e) => set("source", e.target.value)}>
               <option value="">Choose</option>
               {settings?.sources.map((s) => (
@@ -94,13 +94,13 @@ export default function QuickAdd({ open, onClose, onCreated }: { open: boolean; 
             </div>
           </>
         )}
-        <p className="text-xs text-slate-500">Date created is stamped automatically, so Speed to Lead starts now.</p>
+        <p className="text-xs text-slate-500">Create date is stamped automatically, so Speed to Lead starts now.</p>
         <div className="flex justify-end gap-2">
           <button type="button" className="btn-secondary" onClick={onClose}>
             Cancel
           </button>
           <button className="btn-primary" disabled={create.isPending}>
-            Add lead
+            Create lead
           </button>
         </div>
       </form>

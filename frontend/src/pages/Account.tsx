@@ -4,7 +4,7 @@ import { useMe, useSettings } from "../api/hooks";
 import Icon from "../components/Icon";
 import { errorToast, Field, PageHeader, toast } from "../components/ui";
 import { initials, ROLE_LABELS } from "../lib/format";
-import { applyTheme, saveTheme, storedTheme, THEMES, type ThemeKey } from "../lib/theme";
+import { applyTheme, normalizeTheme, saveTheme, storedTheme, THEMES, type ThemeKey } from "../lib/theme";
 
 export default function Account() {
   const { data: me } = useMe();
@@ -13,7 +13,7 @@ export default function Account() {
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [theme, setTheme] = useState<ThemeKey | null>(storedTheme());
-  const active = theme ?? settings?.theme ?? "harbour";
+  const active = theme ?? normalizeTheme(settings?.theme);
 
   useEffect(() => {
     applyTheme(active);
@@ -63,7 +63,7 @@ export default function Account() {
                 <p className="text-sm text-slate-500">Saved on this device only.</p>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 2xl:grid-cols-3">
               {THEMES.map((t) => (
                 <button
                   key={t.key}

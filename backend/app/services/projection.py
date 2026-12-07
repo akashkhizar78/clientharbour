@@ -104,7 +104,8 @@ def forecast(
             "cash": round(cash, 2),
         }
 
-    goal_row = db.query(Goal).filter(Goal.month == today.strftime("%Y-%m")).first()
+    owner = Goal.user_id.is_(None) if rep_id is None else Goal.user_id == rep_id
+    goal_row = db.query(Goal).filter(Goal.month == today.strftime("%Y-%m"), owner).first()
     goal = float(goal_row.amount) if goal_row else None
     for sc in scenarios.values():
         sc["goal_completion"] = None if not goal else round(sc["revenue"] / goal, 4)

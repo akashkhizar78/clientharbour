@@ -76,15 +76,15 @@ def _safe_cell(value) -> str:
 
 EXPORT_COLUMNS = [
     ("id", "ID"), ("name", "Lead Name"), ("company", "Company"), ("email", "Email"), ("phone", "Phone"),
-    ("source", "Source"), ("setter_name", "Setter"), ("closer_name", "Closer"), ("status", "Status"),
-    ("created_at", "Date Created"), ("first_contact_at", "First Contact"), ("speed_to_lead_minutes",
+    ("source", "Lead Source"), ("setter_name", "Setter"), ("closer_name", "Closer"), ("status", "Deal Stage"),
+    ("created_at", "Create Date"), ("first_contact_at", "First Contacted"), ("speed_to_lead_minutes",
     "Speed to Lead (min)"), ("meeting_booked", "Date Meeting Booked"), ("meeting_date", "Date of Meeting"),
     ("meeting_status", "Meeting Status"), ("offer_made", "Offer Made"), ("sale_type", "Sale Type"),
-    ("loss_reason", "Loss Reason"), ("deposits", "Deposit Amount"), ("deal_value", "Total Deal Value"),
+    ("loss_reason", "Closed Lost Reason"), ("deposits", "Deposit Amount"), ("deal_value", "Amount"),
     ("cash_collected", "Cash Collected"), ("paid_in_full_on", "Date Paid In Full"), ("refunds", "Refunds"),
     ("setter_commission_pct", "Setter %"), ("closer_commission_pct", "Closer %"),
     ("setter_earnings", "Setter Earnings"), ("closer_earnings", "Closer Earnings"),
-    ("last_touch_at", "Last Touch"), ("flags", "Red Flags"),
+    ("last_touch_at", "Last Contacted"), ("flags", "At Risk"),
 ]
 
 

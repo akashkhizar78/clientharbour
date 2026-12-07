@@ -153,10 +153,14 @@ class SetterDaily(Base):
 
 
 class Goal(Base):
+    """Monthly revenue quota. user_id NULL is the team quota; otherwise a rep's own quota."""
+
     __tablename__ = "goals"
+    __table_args__ = (UniqueConstraint("month", "user_id", name="uq_goal_month_user"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    month: Mapped[str] = mapped_column(String(7), unique=True)  # YYYY-MM
+    month: Mapped[str] = mapped_column(String(7), index=True)  # YYYY-MM
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
 
 

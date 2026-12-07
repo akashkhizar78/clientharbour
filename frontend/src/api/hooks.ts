@@ -7,6 +7,7 @@ import type {
   Forecast,
   Lead,
   LeadDetail,
+  HomeSnapshot,
   MyDay,
   User,
   UserBrief,
@@ -79,9 +80,15 @@ export function useLeadMutation<TVars>(fn: (vars: TVars) => Promise<LeadDetail>)
     mutationFn: fn,
     onSuccess: (lead) => {
       qc.setQueryData(["lead", lead.id], lead);
-      for (const key of ["leads", "dashboard", "forecast", "my-day"]) {
+      for (const key of ["leads", "dashboard", "forecast", "my-day", "home"]) {
         qc.invalidateQueries({ queryKey: [key] });
       }
     },
   });
 }
+
+export const useHome = () =>
+  useQuery({
+    queryKey: ["home"],
+    queryFn: () => api<HomeSnapshot>(`/home${qs({ tz_offset: -new Date().getTimezoneOffset() })}`),
+  });

@@ -82,7 +82,7 @@ export default function Filters({
         </select>
       )}
       <select aria-label="Source" value={value.source} onChange={(e) => onChange({ ...value, source: e.target.value })}>
-        <option value="">All sources</option>
+        <option value="">All lead sources</option>
         {settings?.sources.map((s) => (
           <option key={s}>{s}</option>
         ))}
@@ -93,7 +93,7 @@ export default function Filters({
           onClick={() => onChange({ ...value, flagged: !value.flagged })}
           className={`btn border ${value.flagged ? "border-red-300 bg-red-50 text-red-700" : "border-slate-300 bg-surface text-slate-600"}`}
         >
-          ⚠ Leaks only
+          ⚠ At risk only
         </button>
       )}
     </div>

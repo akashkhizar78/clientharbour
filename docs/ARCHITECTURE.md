@@ -43,6 +43,7 @@ erDiagram
     LEAD ||--o{ PAYMENT : "ledger: deposit/payment/refund"
     LEAD ||--o{ ACTIVITY : timeline
     USER ||--o{ AUDIT_LOG : "acted"
+    USER ||--o{ GOAL : "rep quota (team quota has no user)"
     GOAL { string month "YYYY-MM" }
     APP_SETTING { string key "JSON value" }
 ```
@@ -59,19 +60,23 @@ Key design choices:
 
 ```mermaid
 sequenceDiagram
-    participant UI as Board (React)
+    participant UI as Pipeline (React)
     participant API as POST /api/leads/{id}/move
     participant Rules as services/leads.apply_move
     participant DB as PostgreSQL
-    UI->>UI: Drop card on "Won", dialog asks for deal value
+    UI->>UI: Drop deal on "Closed Won", dialog asks for the amount
     UI->>API: {status: "won", deal_value: 4200} + X-CSRF-Token
     API->>API: Session cookie valid? CSRF matches? Rep owns lead?
     API->>Rules: apply_move()
     Rules->>Rules: deal value > 0? stamp won_at, infer sale type
     Rules->>DB: update lead, add status_change activity
     API-->>UI: Full lead with derived money, flags, earnings
-    UI->>UI: Invalidate board, dashboard, forecast, My Day
+    UI->>UI: Invalidate pipeline, dashboard, forecast, Home
 ```
+
+## Home snapshot
+
+`GET /api/home` (`services/home.py`) builds the page people land on, modelled on the home pages of mainstream CRMs: performance against quota with the Most likely forecast, role-specific KPIs compared with the same days last month, open pipeline by deal stage, key deals (largest open amounts), recent activity on visible records and, for managers, a leaderboard. Reps get their own numbers and their own quota; managers get the team view. Today's meetings, deals not contacted yet, follow-ups due and at-risk deals come from `GET /api/my-day`.
 
 ## Authentication and sessions
 
@@ -94,11 +99,11 @@ Every lead query goes through `scope_leads()`, which limits setters and closers 
 
 ## Frontend
 
-- **Server state:** TanStack Query. Every lead write returns the full updated lead, which is written into the cache, and dependent views (board, dashboard, forecast, My Day) are invalidated.
+- **Server state:** TanStack Query. Every lead write returns the full updated lead, which is written into the cache, and dependent views (pipeline, dashboard, forecast, Home) are invalidated.
 - **Routing:** React Router. Filters are kept in the URL so views can be bookmarked.
 - **Drag and drop:** dnd-kit, with pointer, touch (long-press so scrolling still works) and keyboard sensors.
-- **Themes:** every colour is a CSS variable set per theme in `src/index.css` (Harbour, Nord, Catppuccin, Rosé Pine) and exposed to Tailwind as semantic names (`harbour-*`, `app`, `surface`). Switching theme is one `data-theme` attribute on `<html>`; no component changes. The admin picks the team default and each person can override it on their device.
-- **Charts:** Recharts. Each theme has its own chart pair, validated for colour-blind separation (CVD ΔE) and chroma. Red is reserved for leak warnings in every theme.
+- **Themes:** every colour is a CSS variable set per theme in `src/index.css` (Ember, Evergreen, Midnight, Aubergine, Nord, Rosé Pine) and exposed to Tailwind as semantic names (`harbour-*`, `app`, `surface`). Switching theme is one `data-theme` attribute on `<html>`; no component changes. The admin picks the team default and each person can override it on their device.
+- **Charts:** Recharts. Each theme has its own chart pair, validated for colour-blind separation (CVD ΔE) and chroma. Red is reserved for at-risk warnings in every theme.
 - **No external requests:** system fonts and inline SVG icons, so the strict CSP (`default-src 'self'`) holds and nothing leaks to third parties.
 
 ## Testing

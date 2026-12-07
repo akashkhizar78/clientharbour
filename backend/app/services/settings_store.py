@@ -9,7 +9,7 @@ from app.models import AppSetting
 
 DEFAULTS: dict[str, Any] = {
     "company_name": "ClientHarbour",
-    "theme": "harbour",  # default colour theme; each user can pick their own on their device
+    "theme": "ember",  # default colour theme; each user can pick their own on their device
     "currency": "EUR",
     "sources": ["Instagram", "Facebook Ads", "YouTube", "Referral", "Website", "Cold Outreach"],
     "loss_reasons": ["Price", "Timing", "Partner/Spouse", "Competitor", "Ghosted", "Not Qualified"],
@@ -19,8 +19,8 @@ DEFAULTS: dict[str, Any] = {
         "deposit": "Deposit",
         "follow_up": "Follow-Up Ongoing",
         "meeting_follow_up": "Meeting Follow-Up",
-        "won": "Won",
-        "lost": "Lost",
+        "won": "Closed Won",
+        "lost": "Closed Lost",
     },
     # Red-flag thresholds (days)
     "booking_lag_days": 4,

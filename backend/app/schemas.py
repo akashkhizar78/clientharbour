@@ -260,6 +260,7 @@ class DailyOut(BaseModel):
 class GoalIn(BaseModel):
     month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
     amount: Money
+    user_id: int | None = None  # None = team quota
 
 
 class CustomFieldDef(BaseModel):
@@ -276,7 +277,7 @@ NameList = Annotated[list[Annotated[str, Field(min_length=1, max_length=80)]], F
 class SettingsUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     company_name: Annotated[str, Field(min_length=1, max_length=80)] | None = None
-    theme: Literal["harbour", "nord", "catppuccin", "rosepine"] | None = None
+    theme: Literal["ember", "evergreen", "midnight", "aubergine", "nord", "rosepine"] | None = None
     currency: Annotated[str, Field(pattern=r"^[A-Z]{3}$")] | None = None
     sources: NameList | None = None
     loss_reasons: NameList | None = None

@@ -31,18 +31,18 @@ export default function LeadLog() {
     () => [
       { key: "name", label: "Lead", value: (l) => l.name, render: (l) => <span className="font-medium">{l.name}</span> },
       { key: "company", label: "Company", value: (l) => l.company },
-      { key: "status", label: "Status", value: (l) => l.status, render: (l) => <StatusChip lead={l} labels={labels} /> },
-      { key: "source", label: "Source", value: (l) => l.source },
+      { key: "status", label: "Deal stage", value: (l) => l.status, render: (l) => <StatusChip lead={l} labels={labels} /> },
+      { key: "source", label: "Lead source", value: (l) => l.source },
       { key: "setter", label: "Setter", value: (l) => l.setter_name },
       { key: "closer", label: "Closer", value: (l) => l.closer_name },
       { key: "email", label: "Email", value: (l) => l.email },
       { key: "phone", label: "Phone", value: (l) => l.phone },
-      { key: "created_at", label: "Created", value: (l) => l.created_at, render: (l) => dateTime(l.created_at) },
+      { key: "created_at", label: "Create date", value: (l) => l.created_at, render: (l) => dateTime(l.created_at) },
       { key: "speed", label: "Speed to lead", value: (l) => l.speed_to_lead_minutes, render: (l) => (l.speed_to_lead_minutes === null ? "" : `${num(l.speed_to_lead_minutes)} min`), align: "right" },
       { key: "booked", label: "Booked", value: (l) => l.meeting?.booked_at ?? null, render: (l) => dateShort(l.meeting?.booked_at) },
       {
         key: "meeting",
-        label: "Meeting",
+        label: "Next meeting",
         value: (l) => l.meeting?.scheduled_for ?? null,
         render: (l) => dateTime(l.meeting?.scheduled_for),
         danger: (l) => l.flags.booking_lag,
@@ -50,8 +50,8 @@ export default function LeadLog() {
       { key: "mstatus", label: "Meeting status", value: (l) => l.meeting?.status ?? null, render: (l) => (l.meeting ? MEETING_LABELS[l.meeting.status] : "") },
       { key: "offer", label: "Offer", value: (l) => (l.offer_made === null ? null : l.offer_made ? 1 : 0), render: (l) => (l.offer_made === null ? "" : l.offer_made ? "Yes" : "No") },
       { key: "sale_type", label: "Sale type", value: (l) => l.sale_type, render: (l) => (l.sale_type ? SALE_TYPE_LABELS[l.sale_type] : "") },
-      { key: "loss", label: "Loss reason", value: (l) => l.loss_reason },
-      { key: "deal", label: "Deal value", value: (l) => l.deal_value, render: (l) => (l.deal_value === null ? "" : money(l.deal_value)), align: "right" },
+      { key: "loss", label: "Closed lost reason", value: (l) => l.loss_reason },
+      { key: "deal", label: "Amount", value: (l) => l.deal_value, render: (l) => (l.deal_value === null ? "" : money(l.deal_value)), align: "right" },
       { key: "deposits", label: "Deposit", value: (l) => l.deposits, render: (l) => (l.deposits ? money(l.deposits) : ""), align: "right" },
       { key: "cash", label: "Cash", value: (l) => l.cash_collected, render: (l) => (l.cash_collected ? money(l.cash_collected) : ""), align: "right" },
       {
@@ -66,7 +66,7 @@ export default function LeadLog() {
       { key: "earn_c", label: "Closer earn.", value: (l) => l.closer_earnings, render: (l) => (l.closer_earnings ? money(l.closer_earnings) : ""), align: "right" },
       {
         key: "touch",
-        label: "Last touch",
+        label: "Last contacted",
         value: (l) => l.last_touch_at,
         render: (l) => relative(l.last_touch_at),
         danger: (l) => l.flags.aging,
@@ -96,7 +96,7 @@ export default function LeadLog() {
   return (
     <>
       <PageHeader
-        title="Lead Log"
+        title="Leads"
         subtitle={`${rows.length} leads · ${money(totals.deal)} won · ${money(totals.cash)} collected`}
         actions={
           <a className="btn-secondary" href="/api/export/leads.csv">
@@ -108,7 +108,7 @@ export default function LeadLog() {
       <Filters value={filters} onChange={setFilters} className="contents" />
       <div className="contents">
         <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">All statuses</option>
+          <option value="">All deal stages</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
               {labels[s]}
@@ -116,7 +116,7 @@ export default function LeadLog() {
           ))}
         </select>
         <label className="flex items-center gap-1.5">
-          Created from <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+          Create date from <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
         </label>
         <label className="flex items-center gap-1.5">
           to <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />

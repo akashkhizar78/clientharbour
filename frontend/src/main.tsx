@@ -6,7 +6,7 @@ import "./index.css";
 import { applyTheme, storedTheme } from "./lib/theme";
 
 // Apply the saved theme before the first paint (the admin default is applied after settings load).
-applyTheme(storedTheme() ?? "harbour");
+applyTheme(storedTheme() ?? "ember");
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: true, staleTime: 15_000, retry: 1 } },

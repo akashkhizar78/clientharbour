@@ -7,8 +7,8 @@ import { money, num, pct } from "../lib/format";
 const INPUT_LABELS: Record<keyof Forecast["inputs"], [string, "pct" | "money"]> = {
   show_rate: ["Show-up rate", "pct"],
   offer_rate: ["Offer rate", "pct"],
-  close_on_offer_rate: ["Close rate on offers", "pct"],
-  follow_up_close_rate: ["Follow-up close rate", "pct"],
+  close_on_offer_rate: ["Win rate on offers", "pct"],
+  follow_up_close_rate: ["Follow-up win rate", "pct"],
   avg_deal_size: ["Average deal size", "money"],
   upfront_cash_ratio: ["Cash collected within 30 days of a sale", "pct"],
   balance_collection_rate: ["Open balances collected this month", "pct"],
@@ -59,10 +59,10 @@ export default function ForecastPage() {
               <div className="mt-3 text-xl font-semibold tabular-nums">{money(sc.cash)}</div>
               <div className={`text-xs ${hero ? "text-white/75" : "text-slate-500"}`}>cash by month end</div>
               <div className={`mt-4 flex items-center justify-between border-t pt-3 text-sm ${hero ? "border-white/20" : "border-slate-100"}`}>
-                <span className={hero ? "text-white/85" : "text-slate-500"}>≈ {num(sc.expected_new_sales, 1)} more sales</span>
+                <span className={hero ? "text-white/85" : "text-slate-500"}>≈ {num(sc.expected_new_sales, 1)} more deals</span>
                 {sc.goal_completion !== null && (
                   <span className={`font-semibold ${hero ? "rounded-full bg-white/15 px-2 py-0.5" : belowGoal ? "text-red-700" : "text-emerald-700"}`}>
-                    {pct(sc.goal_completion)} of goal
+                    {pct(sc.goal_completion)} of quota
                   </span>
                 )}
               </div>
@@ -74,16 +74,16 @@ export default function ForecastPage() {
       <div className="mt-8 grid gap-6 xl:grid-cols-2">
         <Section title="Where it comes from">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-2 2xl:grid-cols-3">
-            <Stat label="Revenue so far" value={money(f.month_to_date.revenue)} icon="coins" />
+            <Stat label="Closed won so far" value={money(f.month_to_date.revenue)} icon="coins" />
             <Stat label="Cash so far" value={money(f.month_to_date.cash)} icon="coins" />
             <Stat label="Meetings left this month" value={f.pipeline.meetings_scheduled_rest_of_month} icon="calendar" />
-            <Stat label="Open follow-ups" value={f.pipeline.open_follow_ups} icon="users" />
+            <Stat label="Open deals in follow-up" value={f.pipeline.open_follow_ups} icon="users" />
             <Stat label="Open balances" value={money(f.pipeline.open_balance)} icon="clock" />
-            {f.goal !== null && <Stat label="Goal this month" value={money(f.goal)} icon="target" />}
+            {f.goal !== null && <Stat label="Quota this month" value={money(f.goal)} icon="target" />}
           </div>
           <p className="mt-4 text-xs leading-relaxed text-slate-500">
-            Expected revenue = revenue so far + (meetings left × show rate × offer rate × close rate on offers + open follow-ups × follow-up close rate) × average deal size.
-            Cash adds the upfront share of new sales and the share of open balances expected this month. Best and worst cases move the conversion and collection rates up or down
+            Most likely revenue = closed won so far + (meetings left × show rate × offer rate × win rate on offers + open follow-up deals × follow-up win rate) × average deal size.
+            Cash adds the upfront share of new sales and the share of open balances expected this month. Best case and Commit move the conversion and collection rates up or down
             by {settings.projection_spread_pct}%.
           </p>
         </Section>

@@ -6,19 +6,19 @@ import Icon from "../components/Icon";
 import { errorToast, PageHeader, Stat, toast } from "../components/ui";
 
 const TEMPLATE =
-  "Lead Name,Company,Email,Phone #,Source,Setter,Closer,Status,Date Created,Total Deal Value,Notes\n" +
+  "Lead Name,Company,Email,Phone Number,Lead Source,Setter,Closer,Deal Stage,Create Date,Amount,Notes\n" +
   "Jane Example,Example Oy,jane@example.com,+358 40 123 4567,Instagram,Sam Setter,Carl Closer,New,2026-12-01,,Asked about pricing\n";
 
 const COLUMNS: [string, string, string][] = [
   ["Lead Name", "Required", "Name, Full Name, Contact"],
   ["Company", "Optional", "Company Name, Business"],
   ["Email", "Optional", "E-mail, Email Address"],
-  ["Phone #", "Optional", "Phone, Mobile, Tel"],
-  ["Source", "Optional", "Lead Source, Channel"],
-  ["Setter / Closer", "Optional", "Team member's name or email"],
-  ["Status", "Optional", "Any board column name (not Lost)"],
-  ["Date Created", "Optional", "2026-12-01, 01.12.2026, 12/01/2026"],
-  ["Total Deal Value", "Needed for Won", "Deal Value, Value, Amount"],
+  ["Phone Number", "Optional", "Phone, Phone #, Mobile, Tel"],
+  ["Lead Source", "Optional", "Source, Channel, Original Source"],
+  ["Setter / Closer", "Optional", "Name or email; Deal Owner maps to Closer"],
+  ["Deal Stage", "Optional", "Status, Stage; any pipeline stage except Closed Lost"],
+  ["Create Date", "Optional", "Date Created; 2026-12-01, 01.12.2026, 12/01/2026"],
+  ["Amount", "Needed for Closed Won", "Deal Value, Total Deal Value, Value"],
   ["Notes", "Optional", "Saved to the lead's timeline"],
 ];
 

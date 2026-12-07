@@ -99,7 +99,7 @@ function MoveForm({
     <Modal open onClose={onCancel} title={`Move "${lead.name}" to ${label}`}>
       <form onSubmit={submit} className="flex flex-col gap-3">
         {status === "lost" && (
-          <Field label="Loss reason (required)">
+          <Field label="Closed lost reason (required)">
             <div className="grid grid-cols-2 gap-2">
               {lossReasons.map((r) => (
                 <button
@@ -115,7 +115,7 @@ function MoveForm({
           </Field>
         )}
         {(status === "won" || status === "deposit") && (
-          <Field label={status === "won" ? "Total deal value (required)" : "Total deal value"}>
+          <Field label={status === "won" ? "Amount (required)" : "Amount"}>
             <input
               type="number"
               inputMode="decimal"

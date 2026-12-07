@@ -15,7 +15,7 @@ import ForecastPage from "./pages/Forecast";
 import ImportPage from "./pages/Import";
 import LeadLog from "./pages/LeadLog";
 import Login from "./pages/Login";
-import MyDayPage from "./pages/MyDay";
+import HomePage from "./pages/Home";
 import SettingsPage from "./pages/Settings";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -41,7 +41,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!settings) return;
     setCurrency(settings.currency);
-    if (!storedTheme()) applyTheme(settings.theme ?? "harbour");
+    if (!storedTheme()) applyTheme(settings.theme ?? "ember");
   }, [settings]);
 
   if (isLoading) return <Spinner />;
@@ -63,7 +63,7 @@ export default function App() {
             </RequireAuth>
           }
         >
-          <Route index element={<MyDayPage />} />
+          <Route index element={<HomePage />} />
           <Route path="board" element={<Board />} />
           <Route path="leads" element={<LeadLog />} />
           <Route path="dashboard" element={<DashboardPage />} />
